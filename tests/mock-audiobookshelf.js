@@ -6,6 +6,33 @@ const PODCAST_LIBRARY_ID = 'pod-lib'
 const SERVER_CONFIG_ID = 'server-a'
 const FIXTURE_NOW = Date.UTC(2026, 6, 1, 12, 0, 0)
 
+const connectSavedServersFixture = [
+  {
+    id: 'connect-home',
+    name: 'Home Server',
+    address: 'http://192.168.1.100:13378',
+    username: 'admin',
+    password: 'supersecret',
+    customHeaders: {}
+  },
+  {
+    id: 'connect-vps',
+    name: 'VPS (remote)',
+    address: 'https://abs.example.com',
+    username: 'remote',
+    password: '',
+    customHeaders: {}
+  },
+  {
+    id: 'connect-work',
+    name: 'Work',
+    address: 'http://10.0.1.50:13378',
+    username: 'work',
+    password: '',
+    customHeaders: {}
+  }
+]
+
 const logsFixture = [
   { id: 'log-1', level: 'info', tag: 'libraries', timestamp: Date.UTC(2026, 5, 27, 21, 32, 45), message: 'Loaded 3 libraries in 240ms' },
   { id: 'log-2', level: 'debug', tag: 'websocket', timestamp: Date.UTC(2026, 5, 27, 21, 33, 12), message: 'Connected to ws://192.168.1.100:13378' },
@@ -1006,6 +1033,20 @@ async function connectToMockServer(page, options = {}) {
   await markMockSocketConnected(page)
 }
 
+async function seedConnectPage(page, servers = connectSavedServersFixture) {
+  await page.addInitScript((seedServers) => {
+    window.localStorage.setItem(
+      'device',
+      JSON.stringify({
+        serverConnectionConfigs: seedServers,
+        lastServerConnectionConfigId: seedServers[0]?.id || null,
+        currentLocalPlaybackSession: null,
+        deviceSettings: {}
+      })
+    )
+  }, servers)
+}
+
 async function seedDownloadsPage(page, items = downloadedLibraryItemsFixture) {
   await page.waitForFunction(() => {
     const findDownloadsPage = (vm, seen = new Set()) => {
@@ -1100,6 +1141,7 @@ module.exports = {
   PODCAST_LIBRARY_ID,
   SERVER_CONFIG_ID,
   authPayload,
+  connectSavedServersFixture,
   bookItem,
   podcastItem,
   episode,
@@ -1118,6 +1160,7 @@ module.exports = {
   hydrateAuthenticatedSessionStore,
   hydratePlaybackSessionStore,
   connectToMockServer,
+  seedConnectPage,
   seedDownloadsPage,
   seedLogsPage
 }

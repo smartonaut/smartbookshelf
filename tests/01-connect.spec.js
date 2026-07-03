@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test')
-const { SERVER, mockAudiobookshelf } = require('./mock-audiobookshelf')
+const { SERVER, mockAudiobookshelf, seedConnectPage } = require('./mock-audiobookshelf')
 const { activateTV } = require('./route-boot')
 
 test.describe('Connect page', () => {
@@ -75,31 +75,19 @@ test.describe('Connect page', () => {
 
   test('dpad focus selects saved servers and populates the form', async ({ page }) => {
     await activateTV(page)
-    await page.addInitScript(() => {
-      window.localStorage.setItem(
-        'device',
-        JSON.stringify({
-          serverConnectionConfigs: [
-            { id: 'server-a', name: 'Studio', address: 'http://studio.local:13378', username: 'kenny' },
-            { id: 'server-b', name: 'Cabin', address: 'https://cabin.example.com', username: 'guest' }
-          ],
-          lastServerConnectionConfigId: 'server-a',
-          currentLocalPlaybackSession: null,
-          deviceSettings: {}
-        })
-      )
-    })
+    await seedConnectPage(page)
 
     await page.goto('/#/connect')
     await page.waitForTimeout(450)
 
-    await expect(page.locator('#connect-address')).toHaveValue('http://studio.local:13378')
+    await expect(page.locator('#connect-address')).toHaveValue('http://192.168.1.100:13378')
+    await expect(page.locator('#connect-username')).toHaveValue('admin')
     await expect(page.locator('.bb-connect-server-row').first()).toHaveAttribute('aria-pressed', 'true')
     await expect(page.locator('.bb-connect-server-remove').first()).toBeVisible()
     await expect(page.locator('.bb-connect-server-remove').first()).toHaveAttribute('data-tv-skip', '')
     await page.keyboard.press('ArrowDown')
 
-    await expect(page.locator('#connect-address')).toHaveValue('https://cabin.example.com')
+    await expect(page.locator('#connect-address')).toHaveValue('https://abs.example.com')
     await expect(page.locator('.bb-connect-server-row').nth(1)).toHaveAttribute('aria-pressed', 'true')
     const active = await page.evaluate(() => ({
       tag: document.activeElement?.tagName,
@@ -109,6 +97,20 @@ test.describe('Connect page', () => {
     expect(active.tag).toBe('LI')
     expect(active.row).toBe(true)
     expect(active.input).toBe(false)
+
+    await page.keyboard.press('ArrowDown')
+    await expect(page.locator('#connect-address')).toHaveValue('http://10.0.1.50:13378')
+    await expect(page.locator('.bb-connect-server-row').nth(2)).toHaveAttribute('aria-pressed', 'true')
+
+    await page.keyboard.press('ArrowDown')
+    await expect(page.locator('[data-testid="connect-add-server"]')).toBeFocused()
+
+    await page.keyboard.press('ArrowDown')
+    await expect(page.locator('[data-testid="connect-address-control"]')).toBeFocused()
+    await expect(page.locator('[data-testid="tv-keyboard-modal"]')).toHaveCount(0)
+
+    await page.keyboard.press('Enter')
+    await expect(page.locator('[data-testid="tv-keyboard-modal"]')).toBeVisible()
   })
 
   test('auto-resumes the previously active saved session', async ({ page }) => {

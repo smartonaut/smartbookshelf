@@ -15,7 +15,7 @@ const { connectToServer, SERVER_CONFIGS } = require('./helpers')
 const ROUTES = require('./routes')
 const nav = require('./nav-helpers')
 const { BOOT, BOOT_ROUTE } = require('./route-boot')
-const { bookItem, hydrateAuthenticatedSessionStore, hydratePlaybackSessionStore, markMockSocketConnected, mockAudiobookshelf, seedAuthenticatedSession, seedDownloadsPage, seedLogsPage } = require('./mock-audiobookshelf')
+const { bookItem, hydrateAuthenticatedSessionStore, hydratePlaybackSessionStore, markMockSocketConnected, mockAudiobookshelf, seedAuthenticatedSession, seedConnectPage, seedDownloadsPage, seedLogsPage } = require('./mock-audiobookshelf')
 
 // ── Tier 1: structural invariants (no server) ──────────────────────────────
 
@@ -463,6 +463,36 @@ test.describe('Side drawer sign-out confirmation', () => {
 // ── Tier 2c: connect keyboard modal behavior ──────────────────────────────
 
 test.describe('Connect on-screen keyboard', () => {
+  test('saved server rows move into sign-in controls without native input focus', async ({ page }) => {
+    await seedConnectPage(page)
+    await BOOT_ROUTE(page, { path: '/#/connect', name: 'Connect (saved servers)', auth: false })
+
+    await expect(page.locator('[data-testid="connect-server-row-connect-home"]')).toBeVisible()
+    await expect(page.locator('[data-testid="connect-server-row-connect-home"]')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('#connect-address')).toHaveValue('http://192.168.1.100:13378')
+    await page.waitForFunction(() => document.activeElement?.dataset?.testid === 'connect-server-row-connect-home')
+
+    await page.keyboard.press('ArrowDown')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('connect-server-row-connect-vps')
+    await expect(page.locator('#connect-address')).toHaveValue('https://abs.example.com')
+
+    await page.keyboard.press('ArrowDown')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('connect-server-row-connect-work')
+    await expect(page.locator('#connect-address')).toHaveValue('http://10.0.1.50:13378')
+
+    await page.keyboard.press('ArrowDown')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('connect-add-server')
+
+    await page.keyboard.press('ArrowDown')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('connect-address-control')
+    await expect(page.locator('[data-testid="tv-keyboard-modal"]')).toHaveCount(0)
+    await expect(page.locator('#connect-address')).not.toBeFocused()
+
+    await page.keyboard.press('Enter')
+    await expect(page.locator('[data-testid="tv-keyboard-modal"]')).toBeVisible()
+    await expect(page.locator('#connect-address')).not.toBeFocused()
+  })
+
   test('opens only on explicit edit and writes keys through D-pad focus', async ({ page }) => {
     await BOOT_ROUTE(page, { path: '/#/connect', name: 'Connect (keyboard)', auth: false })
 

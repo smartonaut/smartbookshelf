@@ -7,7 +7,7 @@ const path = require('path')
 const fs = require('fs')
 const ROUTES = require('./routes')
 const { activateTV, BOOT_ROUTE, BOOT } = require('./route-boot')
-const { bookItem, hydrateAuthenticatedSessionStore, hydratePlaybackSessionStore, markMockSocketConnected, mockAudiobookshelf, seedAuthenticatedSession, seedDownloadsPage, seedLogsPage } = require('./mock-audiobookshelf')
+const { bookItem, hydrateAuthenticatedSessionStore, hydratePlaybackSessionStore, markMockSocketConnected, mockAudiobookshelf, seedAuthenticatedSession, seedConnectPage, seedDownloadsPage, seedLogsPage } = require('./mock-audiobookshelf')
 
 const OUT = path.resolve(__dirname, '../screenshots')
 if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true })
@@ -119,6 +119,7 @@ test.describe('route visual crawl', () => {
   for (const [index, route] of ROUTES.entries()) {
     test(`${route.name} (${route.path}) renders and captures`, async ({ page }) => {
       await activateTV(page)
+      if (route.name === 'Connect') await seedConnectPage(page)
       await BOOT_ROUTE(page, route)
       if (route.name === 'Downloads') await seedDownloadsPage(page)
       if (route.name === 'Logs') await seedLogsPage(page)
@@ -275,34 +276,51 @@ test('appbar focus ring', async ({ page }) => {
 
 test('connect page — form focused', async ({ page }) => {
   await activateTV(page)
+  await seedConnectPage(page)
   await BOOT(page, '/#/connect')
-  await page.keyboard.press('Tab')
+  await page.evaluate(() => {
+    const address = document.querySelector('[data-testid="connect-address-control"]')
+    if (address && window.$nuxt?.$tvRemote) window.$nuxt.$tvRemote.setFocus(address)
+    else address?.focus()
+  })
   await page.evaluate(() => document.fonts?.ready)
   const boxes = await measure(page, {
-    center: '.bb-connect-center',
-    logo: '.bb-connect-logo',
-    servers: '.bb-connect-card--servers',
-    signin: '.bb-connect-card--signin',
-    address: '[aria-label="Edit server address"]',
-    username: '[aria-label="Edit username"]',
-    password: '[aria-label="Edit password"]',
-    footer: '.bb-connect-form-footer',
-    save: '.bb-connect-save-toggle',
-    submit: '.bb-connect-signin-btn',
-    version: '.bb-connect-footer'
+    center: '[data-testid="connect-center"]',
+    logo: '[data-testid="connect-logo"]',
+    servers: '[data-testid="connect-saved-servers-card"]',
+    server1: '[data-testid="connect-server-row-connect-home"]',
+    server2: '[data-testid="connect-server-row-connect-vps"]',
+    server3: '[data-testid="connect-server-row-connect-work"]',
+    add: '[data-testid="connect-add-server"]',
+    signin: '[data-testid="connect-signin-card"]',
+    address: '[data-testid="connect-address-control"]',
+    username: '[data-testid="connect-username-control"]',
+    password: '[data-testid="connect-password-control"]',
+    footer: '[data-testid="connect-form-footer"]',
+    save: '[data-testid="connect-save-toggle"]',
+    submit: '[data-testid="connect-signin-button"]',
+    version: '[data-testid="connect-footer"]'
   })
 
   expect(boxes.center).toEqual({ x: 480, y: 80, width: 960, height: 920 })
   expect(boxes.logo).toEqual({ x: 900, y: 80, width: 120, height: 120 })
   expect(boxes.servers).toEqual({ x: 600, y: 345, width: 720, height: 290 })
+  expect(boxes.server1).toEqual({ x: 632, y: 396, width: 656, height: 48 })
+  expect(boxes.server2).toEqual({ x: 632, y: 456, width: 656, height: 48 })
+  expect(boxes.server3).toEqual({ x: 632, y: 516, width: 656, height: 48 })
+  expect(boxes.add).toEqual({ x: 632, y: 576, width: 656, height: 48 })
   expect(boxes.signin).toEqual({ x: 600, y: 675, width: 720, height: 320 })
   expect(boxes.address).toEqual({ x: 632, y: 766, width: 656, height: 50 })
   expect(boxes.username).toEqual({ x: 632, y: 862, width: 320, height: 50 })
   expect(boxes.password).toEqual({ x: 968, y: 862, width: 320, height: 50 })
   expect(boxes.footer).toEqual({ x: 632, y: 928, width: 656, height: 43 })
-  expect(boxes.save).toEqual({ x: 632, y: 928, width: 181, height: 43 })
-  expect(boxes.submit).toEqual({ x: 1157, y: 928, width: 131, height: 43 })
-  expect(boxes.version).toEqual({ x: 600, y: 1020, width: 720, height: 16 })
+  expect(boxes.save).toEqual({ x: 632, y: 928, width: 128, height: 43 })
+  expect(boxes.submit).toEqual({ x: 1157, y: 927, width: 131, height: 46 })
+  expect(boxes.version).toEqual({ x: 820, y: 1020, width: 280, height: 16 })
+  await expect(page.locator('[data-testid="connect-address-input"]')).toHaveValue('http://192.168.1.100:13378')
+  await expect(page.locator('[data-testid="connect-username-input"]')).toHaveValue('admin')
+  await expect(page.locator('[data-testid="connect-password-input"]')).toHaveValue('supersecret')
+  await expect(page.locator('[data-testid="connect-save-toggle"]')).toContainText('Remember me')
   await expectRenderableTVPage(page, 'connect focused')
   await shot(page, '05-connect-focused')
 })

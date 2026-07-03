@@ -61,7 +61,7 @@ const FIGMA_FRAMES = [
     kind: 'route',
     status: 'covered',
     routeName: 'Connect',
-    evidence: 'pages/connect.vue, tests/01-connect.spec.js login behavior coverage, and tests/screenshots.spec.js connect page geometry'
+    evidence: 'pages/connect.vue saved-server/login frame, tests/01-connect.spec.js login behavior and saved-server D-pad coverage, tests/screenshots.spec.js connect saved-server geometry, tests/07-dpad-navigation.spec.js Connect saved-server TV navigation, and screenshots/05-connect-focused.png'
   },
   { page: 'webOS - Core (v2)', nodeId: '46:3472', name: 'Search', kind: 'route', status: 'covered', routeName: 'Search' },
   {

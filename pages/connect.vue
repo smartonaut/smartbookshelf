@@ -1,9 +1,9 @@
 <template>
-  <div class="bb-connect">
-    <div class="bb-connect-center">
+  <div class="bb-connect" data-testid="connect-page">
+    <div class="bb-connect-center" data-testid="connect-center">
       <!-- Brand -->
       <div class="bb-connect-brand">
-        <div class="bb-connect-logo" aria-hidden="true" />
+        <div class="bb-connect-logo" data-testid="connect-logo" aria-hidden="true" />
         <h1 class="bb-connect-title">Bigbookshelf</h1>
         <p class="bb-connect-subtitle">Self-hosted audiobook server for webOS TV</p>
       </div>
@@ -11,7 +11,7 @@
       <div class="bb-connect-spacer" />
 
       <!-- Saved servers card -->
-      <div class="bb-connect-card bb-connect-card--servers">
+      <div class="bb-connect-card bb-connect-card--servers" data-testid="connect-saved-servers-card">
         <p class="bb-connect-eyebrow">SAVED SERVERS</p>
 
         <ul class="bb-connect-servers">
@@ -21,6 +21,7 @@
             class="bb-connect-server-row"
             :class="{ 'bb-connect-server-row-active': focusedServerId === server.id }"
             data-focusable
+            :data-testid="`connect-server-row-${server.id}`"
             tabindex="-1"
             role="button"
             :aria-label="`Use ${server.name || defaultServerName(server.address)}`"
@@ -45,7 +46,7 @@
           </li>
         </ul>
 
-        <button type="button" class="bb-connect-add-server" @click="addNewServer">
+        <button type="button" class="bb-connect-add-server" data-testid="connect-add-server" @click="addNewServer">
           <span class="material-symbols" style="font-size:16px;color:rgb(var(--color-accent))">add</span>
           <span>ADD NEW SERVER</span>
         </button>
@@ -54,7 +55,7 @@
       <div class="bb-connect-spacer" />
 
       <!-- Sign in card -->
-      <div class="bb-connect-card bb-connect-card--signin">
+      <div class="bb-connect-card bb-connect-card--signin" data-testid="connect-signin-card">
         <p class="bb-connect-eyebrow">SIGN IN</p>
 
         <form @submit.prevent="submit">
@@ -66,6 +67,7 @@
               :class="inputControlClass('address', { error: addressError })"
               data-focusable
               data-tv-input-control
+              data-testid="connect-address-control"
               tabindex="-1"
               role="button"
               aria-label="Edit server address"
@@ -78,6 +80,7 @@
                 v-model="address"
                 type="text"
                 class="bb-connect-input"
+                data-testid="connect-address-input"
                 data-tv-skip
                 tabindex="-1"
                 placeholder="http://192.168.1.100:13378"
@@ -103,6 +106,7 @@
                 :class="inputControlClass('username')"
                 data-focusable
                 data-tv-input-control
+                data-testid="connect-username-control"
                 tabindex="-1"
                 role="button"
                 aria-label="Edit username"
@@ -115,6 +119,7 @@
                   v-model="username"
                   type="text"
                   class="bb-connect-input"
+                  data-testid="connect-username-input"
                   data-tv-skip
                   tabindex="-1"
                   autocomplete="off"
@@ -136,6 +141,7 @@
                 :class="inputControlClass('password')"
                 data-focusable
                 data-tv-input-control
+                data-testid="connect-password-control"
                 tabindex="-1"
                 role="button"
                 aria-label="Edit password"
@@ -148,6 +154,7 @@
                   v-model="password"
                   type="password"
                   class="bb-connect-input"
+                  data-testid="connect-password-input"
                   data-tv-skip
                   tabindex="-1"
                   autocomplete="current-password"
@@ -161,10 +168,11 @@
             </div>
           </div>
 
-          <div class="bb-connect-form-footer">
+          <div class="bb-connect-form-footer" data-testid="connect-form-footer">
             <button
               type="button"
               class="bb-connect-save-toggle"
+              data-testid="connect-save-toggle"
               role="checkbox"
               :aria-checked="saveCredentials ? 'true' : 'false'"
               @click="saveCredentials = !saveCredentials"
@@ -172,10 +180,10 @@
               <span class="bb-connect-save-box">
                 <span v-if="saveCredentials" class="material-symbols">check</span>
               </span>
-              <span>SAVE CREDENTIALS</span>
+              <span>Remember me</span>
             </button>
 
-            <button type="submit" class="bb-connect-signin-btn" :disabled="loading || resumingSession">
+            <button type="submit" class="bb-connect-signin-btn" data-testid="connect-signin-button" :disabled="loading || resumingSession">
               {{ loading || resumingSession ? 'CONNECTING...' : 'SIGN IN' }}
             </button>
           </div>
@@ -186,7 +194,7 @@
       </div>
 
       <!-- Footer -->
-      <p class="bb-connect-footer">v{{ $config.version }} · <a href="https://github.com/advplyr/audiobookshelf" target="_blank" rel="noopener">Follow on GitHub</a></p>
+      <p class="bb-connect-footer" data-testid="connect-footer">v{{ $config.version }} · <a href="https://github.com/advplyr/audiobookshelf" target="_blank" rel="noopener">Follow on GitHub</a></p>
     </div>
 
     <tv-on-screen-keyboard
@@ -288,11 +296,12 @@ export default {
       this.username = server.username || ''
       this.password = server.password || ''
       this.focusedServerId = server.id
+      this.focusedField = 'address'
       this.saveCredentials = true
     },
     selectServer(server, options = {}) {
       this.populateFromServer(server)
-      if (!options.silent) this.focusedField = null
+      if (!options.silent) this.focusedField = 'address'
     },
     addNewServer() {
       this.address = ''
@@ -552,18 +561,18 @@ export default {
 
 .bb-connect-title {
   font-size: 42px;
-  line-height: 50px;
+  line-height: 53px;
   font-weight: 700;
   color: #e6edf3;
-  margin: 22px 0 0;
+  margin: 16px 0 0;
   letter-spacing: 0;
 }
 
 .bb-connect-subtitle {
   font-size: 16px;
-  line-height: 19px;
+  line-height: 20px;
   color: #a0a6ac;
-  margin: 12px 0 0;
+  margin: 16px 0 0;
   letter-spacing: 0;
 }
 
@@ -590,6 +599,7 @@ export default {
 .bb-connect-card--servers {
   top: 265px;
   height: 290px;
+  padding-bottom: 11px;
 }
 
 .bb-connect-card--signin {
@@ -599,8 +609,8 @@ export default {
 }
 
 .bb-connect-eyebrow {
-  font-size: 13px;
-  line-height: 16px;
+  font-size: 12px;
+  line-height: 15px;
   font-weight: 700;
   letter-spacing: 2px;
   color: #a0a6ac;
@@ -614,8 +624,10 @@ export default {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  max-height: 164px;
+  gap: 12px;
+  height: 168px;
+  flex: 0 0 168px;
+  max-height: 168px;
   overflow: hidden;
 }
 
@@ -624,6 +636,7 @@ export default {
   align-items: center;
   gap: 12px;
   height: 48px;
+  flex: 0 0 48px;
   padding: 0 16px;
   border-radius: 6px;
   border: 2px solid transparent;
@@ -688,15 +701,16 @@ export default {
   justify-content: center;
   gap: 8px;
   height: 48px;
-  margin-top: auto;
+  flex: 0 0 48px;
+  margin-top: 0;
   border: 1px dashed #4b5559;
-  border-radius: 8px;
+  border-radius: 6px;
   background: transparent;
   color: #e6edf3;
   font-size: 13px;
   line-height: 16px;
   font-weight: 700;
-  letter-spacing: 0.8px;
+  letter-spacing: 1px;
   cursor: pointer;
   outline: none;
   box-sizing: border-box;
@@ -759,7 +773,7 @@ export default {
   padding: 0 16px;
   background-color: #383838;
   border: 1px solid #4b5559;
-  border-radius: 8px;
+  border-radius: 6px;
   box-sizing: border-box;
   display: flex;
   align-items: center;
@@ -853,16 +867,16 @@ export default {
   background: transparent;
   color: #e6edf3;
   font-family: var(--font-sans);
-  font-size: 13px;
-  line-height: 16px;
-  font-weight: 700;
-  letter-spacing: 1px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
   cursor: pointer;
   outline: none;
 }
 
 .bb-connect-card--signin .bb-connect-save-toggle {
-  width: 181px;
+  width: 128px;
   height: 43px;
 }
 
@@ -897,7 +911,7 @@ export default {
   background-color: #1ad691;
   color: #232323;
   border: none;
-  border-radius: 8px;
+  border-radius: 6px;
   font-family: var(--font-sans);
   font-size: 14px;
   line-height: 18px;
@@ -905,10 +919,6 @@ export default {
   letter-spacing: 1px;
   cursor: pointer;
   outline: none;
-}
-
-.bb-connect-card--signin .bb-connect-signin-btn {
-  height: 43px;
 }
 
 .bb-connect-signin-btn.webos-focused,
@@ -944,9 +954,9 @@ export default {
 
 .bb-connect-footer {
   position: absolute;
-  left: 120px;
+  left: 340px;
   top: 940px;
-  width: 720px;
+  width: 280px;
   margin: 0;
   font-size: 12px;
   line-height: 16px;

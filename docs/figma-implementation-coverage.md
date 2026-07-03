@@ -52,6 +52,12 @@ path; its exported reference lives at
 `screenshots/routes/19-downloads.png`, and regression coverage now locks the
 authenticated topbar, downloaded-list header, 1792x90 row geometry, status pill,
 and row-to-local-media D-pad flow.
+The `Connect - Login` frame (`46:3422`) was read through the same Figma Console
+PAT path; its exported reference lives at
+`E:\Temp\bigbookshelf-figma-refs\connect-figma.png`, the current app capture is
+`screenshots/05-connect-focused.png`, and regression coverage now locks the
+saved-server rows, sign-in field geometry, remember-me control, and TV keyboard
+entry path without native-input focus on D-pad hover.
 
 The highest-priority remaining gaps are:
 
