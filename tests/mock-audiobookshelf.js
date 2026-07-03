@@ -6,6 +6,27 @@ const PODCAST_LIBRARY_ID = 'pod-lib'
 const SERVER_CONFIG_ID = 'server-a'
 const FIXTURE_NOW = Date.UTC(2026, 6, 1, 12, 0, 0)
 
+const logsFixture = [
+  { id: 'log-1', level: 'info', tag: 'libraries', timestamp: Date.UTC(2026, 5, 27, 21, 32, 45), message: 'Loaded 3 libraries in 240ms' },
+  { id: 'log-2', level: 'debug', tag: 'websocket', timestamp: Date.UTC(2026, 5, 27, 21, 33, 12), message: 'Connected to ws://192.168.1.100:13378' },
+  { id: 'log-3', level: 'info', tag: 'user', timestamp: Date.UTC(2026, 5, 27, 21, 34, 1), message: "User 'kenny' authenticated successfully" },
+  { id: 'log-4', level: 'debug', tag: 'cache', timestamp: Date.UTC(2026, 5, 27, 21, 35, 22), message: 'Library cache warmed: 147 items in 1.2s' },
+  { id: 'log-5', level: 'info', tag: 'playback', timestamp: Date.UTC(2026, 5, 27, 21, 36, 14), message: 'Resumed session for Project Hail Mary Ch 4 at 06:06:14' },
+  { id: 'log-6', level: 'warning', tag: 'network', timestamp: Date.UTC(2026, 5, 27, 21, 37, 0), message: 'Socket reconnect after 2.1s' },
+  { id: 'log-7', level: 'debug', tag: 'sync', timestamp: Date.UTC(2026, 5, 27, 21, 38, 22), message: 'Local session progress synced with server' },
+  { id: 'log-8', level: 'info', tag: 'audio', timestamp: Date.UTC(2026, 5, 27, 21, 39, 11), message: 'Speed changed: 1.0x -> 1.25x' },
+  { id: 'log-9', level: 'error', tag: 'download', timestamp: Date.UTC(2026, 5, 27, 21, 40, 2), message: 'Failed to fetch cover.jpg: 404 Not Found' },
+  { id: 'log-10', level: 'info', tag: 'user', timestamp: Date.UTC(2026, 5, 27, 21, 41, 30), message: 'Settings saved successfully' },
+  { id: 'log-11', level: 'debug', tag: 'websocket', timestamp: Date.UTC(2026, 5, 27, 21, 42, 15), message: 'Heartbeat ping' },
+  { id: 'log-12', level: 'info', tag: 'libraries', timestamp: Date.UTC(2026, 5, 27, 21, 43, 0), message: 'Library switched: Audiobooks -> Podcasts' },
+  { id: 'log-13', level: 'warning', tag: 'audio', timestamp: Date.UTC(2026, 5, 27, 21, 44, 10), message: 'Audio buffer underrun - adjusting quality' },
+  { id: 'log-14', level: 'debug', tag: 'audio', timestamp: Date.UTC(2026, 5, 27, 21, 45, 20), message: 'Switched to 64kbps stream' },
+  { id: 'log-15', level: 'info', tag: 'playback', timestamp: Date.UTC(2026, 5, 27, 21, 46, 0), message: 'Sleep timer started: 30 minutes' },
+  { id: 'log-16', level: 'info', tag: 'playback', timestamp: Date.UTC(2026, 5, 27, 22, 32, 45), message: 'Sleep timer ended - playback paused' },
+  { id: 'log-17', level: 'debug', tag: 'cache', timestamp: Date.UTC(2026, 5, 27, 22, 35, 0), message: 'Cover image cache cleared (12 entries)' },
+  { id: 'log-18', level: 'info', tag: 'user', timestamp: Date.UTC(2026, 5, 27, 22, 40, 18), message: 'Book marked as finished: Dune' }
+]
+
 const bookLibrary = {
   id: BOOK_LIBRARY_ID,
   name: 'Audiobooks',
@@ -205,6 +226,115 @@ const localBookItem = {
     ]
   }
 }
+
+const DOWNLOAD_MB = 1024 * 1024
+const DOWNLOAD_GB = 1024 * DOWNLOAD_MB
+
+const downloadFixtureSeeds = [
+  { title: 'Project Hail Mary', author: 'Andy Weir', size: 412 * DOWNLOAD_MB, downloadedAt: Date.UTC(2026, 5, 20), accentColor: '#1a2e4a' },
+  { title: 'The Name of the Wind', author: 'Patrick Rothfuss', size: 1.2 * DOWNLOAD_GB, downloadedAt: Date.UTC(2026, 5, 18), accentColor: '#3a2018' },
+  { title: 'Dune', author: 'Frank Herbert', size: 484 * DOWNLOAD_MB, downloadedAt: Date.UTC(2026, 5, 17), accentColor: '#43321b' },
+  { title: "Ender's Game", author: 'Orson Scott Card', size: 318 * DOWNLOAD_MB, downloadedAt: Date.UTC(2026, 5, 16), accentColor: '#183634' },
+  { title: "Hitchhiker's Guide", author: 'Douglas Adams', size: 206 * DOWNLOAD_MB, downloadedAt: Date.UTC(2026, 5, 14), accentColor: '#2f2947' },
+  { title: 'Mistborn', author: 'Brandon Sanderson', size: 612 * DOWNLOAD_MB, downloadedAt: Date.UTC(2026, 5, 12), accentColor: '#3f283b' },
+  { title: 'Shogun', author: 'James Clavell', size: 497 * DOWNLOAD_MB, downloadedAt: Date.UTC(2026, 5, 11), accentColor: '#213820' },
+  { title: 'Ready Player One', author: 'Ernest Cline', size: 492 * DOWNLOAD_MB, downloadedAt: Date.UTC(2026, 5, 10), accentColor: '#40312f' }
+]
+
+const extraDownloadTitles = [
+  ['Leviathan Wakes', 'James S. A. Corey'],
+  ['The Fifth Season', 'N. K. Jemisin'],
+  ['Hyperion', 'Dan Simmons'],
+  ['The Martian', 'Andy Weir'],
+  ['A Memory Called Empire', 'Arkady Martine'],
+  ['The Way of Kings', 'Brandon Sanderson'],
+  ['Foundation', 'Isaac Asimov'],
+  ['Neuromancer', 'William Gibson'],
+  ['Children of Time', 'Adrian Tchaikovsky'],
+  ['The Left Hand of Darkness', 'Ursula K. Le Guin'],
+  ['The Three-Body Problem', 'Cixin Liu'],
+  ['Snow Crash', 'Neal Stephenson'],
+  ['The Long Way to a Small Angry Planet', 'Becky Chambers'],
+  ['The Final Empire', 'Brandon Sanderson'],
+  ['Red Rising', 'Pierce Brown'],
+  ['The Blade Itself', 'Joe Abercrombie']
+]
+
+function slugFixture(value) {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+}
+
+function makeDownloadedLibraryItem(seed, index) {
+  const size = Math.round(seed.size)
+  const localFileId = `download-file-${index + 1}`
+  const titleSlug = slugFixture(seed.title)
+  const author = { id: `download-author-${index + 1}`, name: seed.author }
+
+  return {
+    id: `download-local-${index + 1}`,
+    folderId: localFolder.id,
+    libraryItemId: `download-server-${index + 1}`,
+    serverAddress: SERVER,
+    serverUserId: 'user-1',
+    serverConnectionConfigId: SERVER_CONFIG_ID,
+    mediaType: 'book',
+    isLocal: true,
+    basePath: `/fixture/downloads/${titleSlug}`,
+    downloadedAt: seed.downloadedAt,
+    accentColor: seed.accentColor,
+    size,
+    localFiles: [
+      {
+        id: localFileId,
+        filename: `${titleSlug}.mp3`,
+        basePath: `/fixture/downloads/${titleSlug}/${titleSlug}.mp3`,
+        contentUrl: `capacitor://${titleSlug}.mp3`,
+        mimeType: 'audio/mpeg',
+        size
+      }
+    ],
+    media: {
+      ...bookItem.media,
+      duration: Math.max(1800, Math.round(size / DOWNLOAD_MB) * 60),
+      tracks: [
+        {
+          ...bookItem.media.tracks[0],
+          localFileId,
+          contentUrl: `capacitor://${titleSlug}.mp3`,
+          mimeType: 'audio/mpeg',
+          duration: Math.max(1800, Math.round(size / DOWNLOAD_MB) * 60),
+          metadata: { size }
+        }
+      ],
+      metadata: {
+        ...bookItem.media.metadata,
+        title: seed.title,
+        titleIgnorePrefix: seed.title.replace(/^The /, ''),
+        authorName: seed.author,
+        authorNameLF: seed.author,
+        authors: [author],
+        narrators: ['Fixture Narrator'],
+        genres: ['Speculative Fiction'],
+        tags: ['Downloaded'],
+        description: `${seed.title} is part of the deterministic Downloads TV fixture.`
+      }
+    }
+  }
+}
+
+const downloadedLibraryItemsFixture = Array.from({ length: 24 }, (_, index) => {
+  const seed =
+    downloadFixtureSeeds[index] ||
+    {
+      title: extraDownloadTitles[index - downloadFixtureSeeds.length][0],
+      author: extraDownloadTitles[index - downloadFixtureSeeds.length][1],
+      size: 5 * DOWNLOAD_MB,
+      downloadedAt: Date.UTC(2026, 5, Math.max(1, 9 - (index - downloadFixtureSeeds.length))),
+      accentColor: ['#1d3340', '#352c43', '#3b3324', '#243b33'][index % 4]
+    }
+
+  return makeDownloadedLibraryItem(seed, index)
+})
 
 const playbackFixtureChapters = [
   { id: 'phm-chapter-1', title: 'Ch 1 - The Mission', start: 0, end: 5400 },
@@ -876,6 +1006,94 @@ async function connectToMockServer(page, options = {}) {
   await markMockSocketConnected(page)
 }
 
+async function seedDownloadsPage(page, items = downloadedLibraryItemsFixture) {
+  await page.waitForFunction(() => {
+    const findDownloadsPage = (vm, seen = new Set()) => {
+      if (!vm || seen.has(vm)) return null
+      seen.add(vm)
+      if (Array.isArray(vm.localLibraryItems) && typeof vm.getSize === 'function' && typeof vm.newLocalLibraryItem === 'function') return vm
+      for (const child of vm.$children || []) {
+        const found = findDownloadsPage(child, seen)
+        if (found) return found
+      }
+      return null
+    }
+    return !!findDownloadsPage(window.$nuxt)
+  })
+
+  await page.evaluate(async (seedItems) => {
+    const findDownloadsPage = (vm, seen = new Set()) => {
+      if (!vm || seen.has(vm)) return null
+      seen.add(vm)
+      if (Array.isArray(vm.localLibraryItems) && typeof vm.getSize === 'function' && typeof vm.newLocalLibraryItem === 'function') return vm
+      for (const child of vm.$children || []) {
+        const found = findDownloadsPage(child, seen)
+        if (found) return found
+      }
+      return null
+    }
+
+    const downloadsPage = findDownloadsPage(window.$nuxt)
+    if (!downloadsPage) throw new Error('Downloads page component not found')
+
+    window.localStorage.setItem('localLibraryItems', JSON.stringify(seedItems))
+    downloadsPage.localLibraryItems = seedItems.map((item) => ({
+      ...item,
+      size: item.size || (item.localFiles || []).reduce((acc, file) => acc + (file.size || 0), 0),
+      coverPathSrc: item.coverPathSrc || null
+    }))
+    await new Promise((resolve) => downloadsPage.$nextTick(resolve))
+
+    const firstRow = document.querySelector('[data-testid="downloads-row-1"]')
+    if (firstRow && window.$nuxt?.$tvRemote) window.$nuxt.$tvRemote.setFocus(firstRow)
+    else firstRow?.focus()
+  }, items)
+
+  await page.waitForSelector('[data-testid="downloads-row-1"]', { state: 'visible' })
+}
+
+async function seedLogsPage(page, logs = logsFixture) {
+  await page.waitForFunction(() => {
+    const findLogsPage = (vm, seen = new Set()) => {
+      if (!vm || seen.has(vm)) return null
+      seen.add(vm)
+      if (Array.isArray(vm.logs) && typeof vm.getLogsString === 'function' && typeof vm.maskLogMessage === 'function') return vm
+      for (const child of vm.$children || []) {
+        const found = findLogsPage(child, seen)
+        if (found) return found
+      }
+      return null
+    }
+    return !!findLogsPage(window.$nuxt)
+  })
+
+  await page.evaluate(async (seedLogs) => {
+    const findLogsPage = (vm, seen = new Set()) => {
+      if (!vm || seen.has(vm)) return null
+      seen.add(vm)
+      if (Array.isArray(vm.logs) && typeof vm.getLogsString === 'function' && typeof vm.maskLogMessage === 'function') return vm
+      for (const child of vm.$children || []) {
+        const found = findLogsPage(child, seen)
+        if (found) return found
+      }
+      return null
+    }
+
+    const logsPage = findLogsPage(window.$nuxt)
+    if (!logsPage) throw new Error('Logs page component not found')
+    logsPage.logs = seedLogs.map((log) => ({
+      ...log,
+      maskedMessage: logsPage.maskLogMessage(log.message)
+    }))
+    logsPage.isLoading = false
+    logsPage.hasScrolled = false
+    await new Promise((resolve) => logsPage.$nextTick(resolve))
+    if (logsPage.$refs.logContainer) logsPage.$refs.logContainer.scrollTop = 0
+  }, logs)
+
+  await page.waitForSelector('[data-testid="logs-row-1"]', { state: 'visible' })
+}
+
 module.exports = {
   SERVER,
   BOOK_LIBRARY_ID,
@@ -890,12 +1108,16 @@ module.exports = {
   playlist,
   localFolder,
   localBookItem,
+  downloadedLibraryItemsFixture,
   playbackFixtureBookItem,
   playbackFixtureSession,
+  logsFixture,
   mockAudiobookshelf,
   seedAuthenticatedSession,
   markMockSocketConnected,
   hydrateAuthenticatedSessionStore,
   hydratePlaybackSessionStore,
-  connectToMockServer
+  connectToMockServer,
+  seedDownloadsPage,
+  seedLogsPage
 }

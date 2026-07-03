@@ -15,7 +15,7 @@ const { connectToServer, SERVER_CONFIGS } = require('./helpers')
 const ROUTES = require('./routes')
 const nav = require('./nav-helpers')
 const { BOOT, BOOT_ROUTE } = require('./route-boot')
-const { bookItem, hydrateAuthenticatedSessionStore, hydratePlaybackSessionStore, markMockSocketConnected, mockAudiobookshelf, seedAuthenticatedSession } = require('./mock-audiobookshelf')
+const { bookItem, hydrateAuthenticatedSessionStore, hydratePlaybackSessionStore, markMockSocketConnected, mockAudiobookshelf, seedAuthenticatedSession, seedDownloadsPage, seedLogsPage } = require('./mock-audiobookshelf')
 
 // ── Tier 1: structural invariants (no server) ──────────────────────────────
 
@@ -370,6 +370,50 @@ test.describe('Stats TV navigation', () => {
 
     await nav.pressKey(page, 'Enter')
     await expect(page).toHaveURL(/#\/item\/item-1/)
+  })
+})
+
+test.describe('Logs TV navigation', () => {
+  test('action bar moves by D-pad and opens the log actions dialog', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/logs', name: 'Logs', auth: true, minFocusable: 3 })
+    await seedLogsPage(page)
+    await expect(page.locator('[data-testid="logs-row-18"]')).toBeVisible()
+
+    await page.waitForFunction(() => document.activeElement?.dataset?.testid === 'logs-copy-button')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('logs-copy-button')
+
+    await nav.pressKey(page, 'ArrowRight')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('logs-share-button')
+
+    await nav.pressKey(page, 'ArrowRight')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('logs-more-button')
+
+    await nav.pressKey(page, 'Enter')
+    await expect(page.locator('.modal-bg, .modal-card, [role="dialog"]').first()).toBeVisible()
+
+    const orphans = await nav.findUnreachableClickables(page)
+    expect(
+      orphans,
+      `Unreachable clickable regions with logs action dialog open:\n` +
+        orphans.map((o) => `  <${o.tag} class="${o.classes}"> "${o.text}"`).join('\n')
+    ).toEqual([])
+  })
+})
+
+test.describe('Downloads TV navigation', () => {
+  test('downloaded media rows move by D-pad and open local media', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/downloads', name: 'Downloads', auth: true, local: true, minFocusable: 1 })
+    await seedDownloadsPage(page)
+    await expect(page.locator('[data-testid="downloads-row-8"]')).toBeVisible()
+
+    await page.waitForFunction(() => document.activeElement?.dataset?.testid === 'downloads-row-1')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('downloads-row-1')
+
+    await nav.pressKey(page, 'ArrowDown')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('downloads-row-2')
+
+    await nav.pressKey(page, 'Enter')
+    await expect(page).toHaveURL(/#\/localMedia\/item\/download-local-2/)
   })
 })
 

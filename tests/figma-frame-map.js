@@ -34,8 +34,24 @@ const FIGMA_FRAMES = [
     routeName: 'Stats',
     evidence: 'pages/stats.vue Figma panel layout, tests/screenshots.spec.js stats geometry, tests/07-dpad-navigation.spec.js Stats TV navigation, and screenshots/routes/17-stats.png'
   },
-  { page: 'webOS - Core (v2)', nodeId: '46:3072', name: 'Logs', kind: 'route', status: 'covered', routeName: 'Logs' },
-  { page: 'webOS - Core (v2)', nodeId: '46:3191', name: 'Downloads', kind: 'route', status: 'covered', routeName: 'Downloads' },
+  {
+    page: 'webOS - Core (v2)',
+    nodeId: '46:3072',
+    name: 'Logs',
+    kind: 'route',
+    status: 'covered',
+    routeName: 'Logs',
+    evidence: 'pages/logs.vue Figma table layout, tests/screenshots.spec.js logs geometry, tests/07-dpad-navigation.spec.js Logs TV navigation, and screenshots/routes/25-logs.png'
+  },
+  {
+    page: 'webOS - Core (v2)',
+    nodeId: '46:3191',
+    name: 'Downloads',
+    kind: 'route',
+    status: 'covered',
+    routeName: 'Downloads',
+    evidence: 'pages/downloads.vue Figma downloaded-list layout, deterministic downloaded local-media fixtures, tests/screenshots.spec.js Downloads geometry, tests/07-dpad-navigation.spec.js Downloads TV navigation, and screenshots/routes/19-downloads.png'
+  },
   { page: 'webOS - Core (v2)', nodeId: '46:3297', name: 'Downloading', kind: 'route', status: 'covered', routeName: 'Downloading' },
   { page: 'webOS - Core (v2)', nodeId: '46:3351', name: 'Account', kind: 'route', status: 'covered', routeName: 'Account' },
   {

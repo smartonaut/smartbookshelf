@@ -7,7 +7,7 @@ const path = require('path')
 const fs = require('fs')
 const ROUTES = require('./routes')
 const { activateTV, BOOT_ROUTE, BOOT } = require('./route-boot')
-const { bookItem, hydrateAuthenticatedSessionStore, hydratePlaybackSessionStore, markMockSocketConnected, mockAudiobookshelf, seedAuthenticatedSession } = require('./mock-audiobookshelf')
+const { bookItem, hydrateAuthenticatedSessionStore, hydratePlaybackSessionStore, markMockSocketConnected, mockAudiobookshelf, seedAuthenticatedSession, seedDownloadsPage, seedLogsPage } = require('./mock-audiobookshelf')
 
 const OUT = path.resolve(__dirname, '../screenshots')
 if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true })
@@ -120,6 +120,8 @@ test.describe('route visual crawl', () => {
     test(`${route.name} (${route.path}) renders and captures`, async ({ page }) => {
       await activateTV(page)
       await BOOT_ROUTE(page, route)
+      if (route.name === 'Downloads') await seedDownloadsPage(page)
+      if (route.name === 'Logs') await seedLogsPage(page)
       await expectRenderableTVPage(page, route.name)
       await shot(page, `${String(index + 1).padStart(2, '0')}-${slugify(route.name)}`, ROUTE_OUT)
     })
@@ -152,8 +154,8 @@ test('settings route matches Figma row geometry', async ({ page }) => {
   expect(boxes.topbar).toEqual({ x: 0, y: 0, width: 1920, height: 64 })
   expect(boxes.back).toEqual({ x: 32, y: 11, width: 92, height: 42 })
   expect(boxes.breadcrumbTitle).toEqual({ x: 161, y: 22, width: 56, height: 20 })
-  expect(boxes.search).toEqual({ x: 1652, y: 11, width: 50, height: 42 })
-  expect(boxes.menu).toEqual({ x: 1838, y: 11, width: 50, height: 42 })
+  expect(boxes.search).toEqual({ x: 1636, y: 11, width: 50, height: 42 })
+  expect(boxes.menu).toEqual({ x: 1834, y: 11, width: 54, height: 42 })
 
   expect(boxes.userHeader).toEqual({ x: 64, y: 96, width: 1792, height: 16 })
   expect(boxes.userRow).toEqual({ x: 64, y: 124, width: 1792, height: 56 })
@@ -185,6 +187,81 @@ test('stats route matches Figma panel geometry', async ({ page }) => {
   expect(boxes.chart).toEqual({ x: 64, y: 260, width: 1240, height: 740 })
   expect(boxes.sessions).toEqual({ x: 1336, y: 260, width: 520, height: 740 })
   expect(boxes.firstSession).toEqual({ x: 1364, y: 344, width: 464, height: 51 })
+})
+
+test('logs route matches Figma table geometry', async ({ page }) => {
+  await activateTV(page)
+  await BOOT_ROUTE(page, { path: '/#/logs', name: 'Logs', auth: true, minFocusable: 3 })
+  await seedLogsPage(page)
+  await expectRenderableTVPage(page, 'Logs geometry')
+
+  const boxes = await measure(page, {
+    topbar: '#appbar',
+    actionBar: '[data-testid="logs-action-bar"]',
+    copy: '[data-testid="logs-copy-button"]',
+    share: '[data-testid="logs-share-button"]',
+    more: '[data-testid="logs-more-button"]',
+    tableShell: '[data-testid="logs-table-shell"]',
+    row1: '[data-testid="logs-row-1"]',
+    row2: '[data-testid="logs-row-2"]',
+    row18: '[data-testid="logs-row-18"]'
+  })
+
+  expect(boxes.topbar).toEqual({ x: 0, y: 0, width: 1920, height: 64 })
+  expect(boxes.actionBar).toEqual({ x: 0, y: 64, width: 1920, height: 56 })
+  expect(boxes.copy).toEqual({ x: 32, y: 72, width: 78, height: 40 })
+  expect(boxes.share).toEqual({ x: 122, y: 72, width: 88, height: 40 })
+  expect(boxes.more).toEqual({ x: 222, y: 72, width: 58, height: 40 })
+  expect(boxes.tableShell).toEqual({ x: 0, y: 201, width: 1920, height: 879 })
+  expect(boxes.row1).toEqual({ x: 0, y: 201, width: 1920, height: 46 })
+  expect(boxes.row2).toEqual({ x: 0, y: 247, width: 1920, height: 46 })
+  expect(boxes.row18).toEqual({ x: 0, y: 983, width: 1920, height: 46 })
+})
+
+test('downloads route matches Figma downloaded-list geometry', async ({ page }) => {
+  await activateTV(page)
+  await BOOT_ROUTE(page, { path: '/#/downloads', name: 'Downloads', auth: true, local: true, minFocusable: 1 })
+  await seedDownloadsPage(page)
+  await expectRenderableTVPage(page, 'Downloads geometry')
+
+  const boxes = await measure(page, {
+    topbar: '#appbar',
+    brandDot: '.bb-tv-brand-dot',
+    brandText: '.bb-tv-brand-mark span:not(.bb-tv-brand-dot)',
+    switcher: '.bb-tv-library-switcher',
+    activeLibrary: '.bb-tv-library-chip-active',
+    divider: '.bb-tv-library-divider',
+    podcastLibrary: '.bb-tv-library-chip:not(.bb-tv-library-chip-active)',
+    search: '.bb-tv-topbar-actions [aria-label="Search"]',
+    menu: '.bb-tv-icon-btn-primary',
+    title: '[data-testid="downloads-header"]',
+    list: '[data-testid="downloads-list"]',
+    row1: '[data-testid="downloads-row-1"]',
+    cover1: '[data-testid="downloads-row-1"] .bb-tv-download-cover',
+    meta1: '[data-testid="downloads-row-1"] .bb-tv-download-meta',
+    status1: '[data-testid="downloads-row-1"] .bb-tv-download-status',
+    row2: '[data-testid="downloads-row-2"]',
+    row8: '[data-testid="downloads-row-8"]'
+  })
+
+  expect(boxes.topbar).toEqual({ x: 0, y: 0, width: 1920, height: 64 })
+  expect(boxes.brandDot).toEqual({ x: 32, y: 14, width: 36, height: 36 })
+  expect(boxes.brandText).toEqual({ x: 78, y: 20, width: 117, height: 25 })
+  expect(boxes.switcher).toEqual({ x: 800, y: 11, width: 321, height: 42 })
+  expect(boxes.activeLibrary).toEqual({ x: 800, y: 13, width: 148, height: 38 })
+  expect(boxes.divider).toEqual({ x: 972, y: 16, width: 1, height: 32 })
+  expect(boxes.podcastLibrary).toEqual({ x: 997, y: 11, width: 124, height: 42 })
+  expect(boxes.search).toEqual({ x: 1636, y: 11, width: 50, height: 42 })
+  expect(boxes.menu).toEqual({ x: 1834, y: 11, width: 54, height: 42 })
+  expect(boxes.title).toEqual({ x: 64, y: 96, width: 293, height: 23 })
+  expect(boxes.list).toEqual({ x: 64, y: 160, width: 1792, height: 790 })
+  expect(boxes.row1).toEqual({ x: 64, y: 160, width: 1792, height: 90 })
+  expect(boxes.cover1).toEqual({ x: 76, y: 172, width: 60, height: 66 })
+  expect(boxes.meta1).toEqual({ x: 1648, y: 185, width: 51, height: 40 })
+  expect(boxes.status1).toEqual({ x: 1715, y: 191, width: 121, height: 29 })
+  expect(boxes.row2).toEqual({ x: 64, y: 260, width: 1792, height: 90 })
+  expect(boxes.row8).toEqual({ x: 64, y: 860, width: 1792, height: 90 })
+  await expect(page.locator('[data-testid="downloads-header"]')).toHaveText('Downloaded \u2014 24 items \u00b7 4.2 GB total')
 })
 
 test('appbar focus ring', async ({ page }) => {

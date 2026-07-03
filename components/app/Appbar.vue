@@ -93,7 +93,7 @@ export default {
     },
     showBack() {
       if (!this.$route.name) return false
-      return this.$route.name !== 'index' && !this.$route.name.startsWith('bookshelf')
+      return this.$route.name !== 'index' && !this.isTopLevelLibrarySurface
     },
     user() {
       return this.$store.state.user.user
@@ -104,9 +104,12 @@ export default {
     isPodcastLibrary() {
       return this.$store.getters['libraries/getCurrentLibraryMediaType'] === 'podcast'
     },
-    showLibrarySwitcher() {
+    isTopLevelLibrarySurface() {
       const routeName = this.$route.name || ''
-      return !!this.user && routeName.startsWith('bookshelf')
+      return routeName.startsWith('bookshelf') || routeName === 'downloads'
+    },
+    showLibrarySwitcher() {
+      return !!this.user && this.isTopLevelLibrarySurface
     },
     pageTitle() {
       const routeName = this.$route.name || ''
@@ -121,6 +124,7 @@ export default {
       if (routeName === 'settings') return this.$strings.HeaderSettings || 'Settings'
       if (routeName === 'stats') return this.$strings.ButtonUserStats || 'Stats'
       if (routeName === 'account') return this.$strings.HeaderAccount || 'Account'
+      if (routeName === 'downloads') return this.$strings.HeaderDownloads || 'Downloads'
       if (routeName === 'logs') return this.$strings.ButtonLogs || 'Logs'
       if (routeName === 'connect') return this.$strings.ButtonConnectToServer || 'Connect'
       if (routeName.startsWith('item-id-episode')) return 'Episode Detail'
@@ -213,10 +217,12 @@ export default {
   flex-shrink: 0;
 }
 
-.bb-tv-brand-mark span {
+.bb-tv-brand-mark span:not(.bb-tv-brand-dot) {
+  display: block;
+  width: 117px;
   margin-left: 10px;
   color: #e6edf3;
-  font-size: 18px;
+  font-size: 20px;
   line-height: 25px;
   font-weight: 700;
 }
@@ -248,11 +254,13 @@ export default {
 }
 
 .bb-tv-library-chip {
+  width: 124px;
   height: 42px;
+  flex: 0 0 124px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0 18px;
+  padding: 0;
   border-radius: 20px;
   border: 2px solid transparent;
   background: #2f3030;
@@ -266,11 +274,14 @@ export default {
 
 .bb-tv-library-chip .material-symbols {
   margin-right: 8px;
-  font-size: 20px;
+  font-size: 18px;
   line-height: 1;
 }
 
 .bb-tv-library-chip-active {
+  width: 148px;
+  height: 38px;
+  flex-basis: 148px;
   background: #2f3030;
   border-color: #1ad691;
   color: #1ad691;
@@ -290,7 +301,7 @@ export default {
 }
 
 .bb-tv-topbar-actions > * + * {
-  margin-left: 12px;
+  margin-left: 16px;
 }
 
 .bb-tv-library-pill,
@@ -342,7 +353,7 @@ export default {
 .bb-tv-icon-btn-primary {
   color: #111315;
   background: #1ad691;
-  width: 50px;
+  width: 54px;
 }
 
 .bb-tv-back-btn {

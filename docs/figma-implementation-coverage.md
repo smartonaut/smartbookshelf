@@ -41,11 +41,24 @@ The `Stats` frame (`46:2953`) was read the same way; its exported reference live
 at `E:\Temp\bigbookshelf-figma-refs\stats-figma.png`, the current app capture is
 `screenshots/routes/17-stats.png`, and regression coverage now locks the summary,
 chart, sessions panel, and D-pad recent-session flow.
+The `Logs` frame (`46:3072`) was read through the same Figma Console PAT path; its
+exported reference lives at `E:\Temp\bigbookshelf-figma-refs\logs-figma.png`, the
+current app capture is `screenshots/routes/25-logs.png`, and regression coverage
+now locks the authenticated topbar, compact action chips, dense log table spacing,
+and D-pad action-menu flow.
+The `Downloads` frame (`46:3191`) was read through the same Figma Console PAT
+path; its exported reference lives at
+`E:\Temp\bigbookshelf-figma-refs\downloads-figma.png`, the current app capture is
+`screenshots/routes/19-downloads.png`, and regression coverage now locks the
+authenticated topbar, downloaded-list header, 1792x90 row geometry, status pill,
+and row-to-local-media D-pad flow.
 
 The highest-priority remaining gaps are:
 
 - `Modal - Sign Out Confirm`: covered by `components/modals/ConfirmModal.vue`, the drawer sign-out flow, a D-pad confirmation test, and `screenshots/08-sign-out-confirm.png`.
 - `Stats`: covered by the Figma panel layout in `pages/stats.vue`, richer mocked listening-stat fixtures, `tests/screenshots.spec.js` panel geometry, `tests/07-dpad-navigation.spec.js` recent-session D-pad navigation, and `screenshots/routes/17-stats.png`.
+- `Logs`: covered by the Figma table layout in `pages/logs.vue`, deterministic mocked log fixtures, `tests/screenshots.spec.js` Logs geometry, `tests/07-dpad-navigation.spec.js` action-bar D-pad navigation, and `screenshots/routes/25-logs.png`.
+- `Downloads`: covered by the Figma downloaded-list layout in `pages/downloads.vue`, deterministic downloaded local-media fixtures, `tests/screenshots.spec.js` Downloads geometry, `tests/07-dpad-navigation.spec.js` row D-pad navigation, and `screenshots/routes/19-downloads.png`.
 - `Player - Fullscreen`: covered by the PAT-read Figma frame contract, the TV-scoped player layout in `components/app/AudioPlayer.vue`, D-pad transport coverage, and `screenshots/09-player-fullscreen.png`.
 - `Mini Player (Overlay)`: covered by the same mounted player fixture, full five-control TV transport coverage, and `screenshots/10-mini-player.png`.
 - `Home - Loading`, `Home - Empty`, and `Home - Error`: covered by `components/bookshelf/HomeState.vue`, synthetic personalized API fixtures, D-pad focus-safety tests, and `screenshots/11-home-loading.png`, `screenshots/12-home-empty.png`, and `screenshots/13-home-error.png`.

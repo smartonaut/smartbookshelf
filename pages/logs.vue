@@ -1,29 +1,58 @@
 <template>
-  <div class="w-full h-full py-4">
-    <div class="flex items-center mb-2 space-x-2 px-4">
-      <p class="text-lg font-bold">{{ $strings.ButtonLogs }}</p>
-      <ui-icon-btn outlined borderless :icon="isCopied ? 'check' : 'content_copy'" @click="copyToClipboard" />
-      <ui-icon-btn v-if="$platform !== 'webos'" outlined borderless icon="share" @click="shareLogs" />
-      <div class="flex-grow"></div>
-      <ui-icon-btn outlined borderless icon="more_vert" @click="showDialog = true" />
-    </div>
+  <div class="bb-tv-logs-page" data-testid="logs-page">
+    <section class="bb-tv-logs-action-bar" data-testid="logs-action-bar" aria-label="Log actions">
+      <tv-button
+        variant="secondary"
+        :icon="isCopied ? 'check' : 'content_copy'"
+        class="bb-tv-logs-action-button bb-tv-logs-action-copy"
+        data-testid="logs-copy-button"
+        aria-label="Copy logs"
+        @click="copyToClipboard"
+      >
+        {{ isCopied ? 'Copied' : 'Copy' }}
+      </tv-button>
 
-    <div class="w-full h-[calc(100%-40px)] overflow-y-auto relative" ref="logContainer">
-      <div v-if="!logs.length && !isLoading" class="flex items-center justify-center h-32 p-4">
-        <p class="text-gray-400">{{ $strings.MessageNoLogs }}</p>
-      </div>
-      <div v-if="hasScrolled" class="sticky top-0 left-0 w-full h-10 bg-gradient-to-t from-transparent to-bg z-10 pointer-events-none"></div>
+      <tv-button
+        variant="secondary"
+        icon="share"
+        class="bb-tv-logs-action-button bb-tv-logs-action-share"
+        data-testid="logs-share-button"
+        aria-label="Share logs"
+        @click="shareLogs"
+      >
+        Share
+      </tv-button>
 
-      <div v-for="(log, index) in logs" :key="log.id" class="py-2 px-4" :class="{ 'bg-white/5': index % 2 === 0 }">
-        <div class="flex items-center space-x-4 mb-1">
-          <div class="text-xs uppercase font-bold" :class="{ 'text-error': log.level === 'error', 'text-blue-500': log.level === 'info' }">{{ log.level }}</div>
-          <div class="text-xs text-gray-400">{{ formatEpochToDatetimeString(log.timestamp) }}</div>
-          <div class="flex-grow"></div>
-          <div class="text-xs text-gray-400">{{ log.tag }}</div>
+      <tv-button
+        variant="secondary"
+        icon="more_vert"
+        class="bb-tv-logs-action-button bb-tv-logs-action-more"
+        data-testid="logs-more-button"
+        aria-label="More log actions"
+        @click="showDialog = true"
+      >
+        <span class="sr-only">More</span>
+      </tv-button>
+    </section>
+
+    <section class="bb-tv-logs-table-shell" data-testid="logs-table-shell" aria-label="Application logs">
+      <p v-if="!logs.length && !isLoading" class="bb-tv-logs-empty" data-testid="logs-empty">{{ $strings.MessageNoLogs }}</p>
+
+      <div v-else ref="logContainer" class="bb-tv-logs-table" data-testid="logs-table">
+        <div
+          v-for="(log, index) in logs"
+          :key="log.id"
+          class="bb-tv-logs-row"
+          :class="{ 'bb-tv-logs-row-alt': index % 2 === 0 }"
+          :data-testid="`logs-row-${index + 1}`"
+        >
+          <span class="bb-tv-logs-cell bb-tv-logs-level" :class="logLevelClass(log.level)">{{ normalizedLevel(log.level) }}</span>
+          <span class="bb-tv-logs-cell bb-tv-logs-timestamp">{{ formatLogTimestamp(log.timestamp) }}</span>
+          <span class="bb-tv-logs-cell bb-tv-logs-tag">{{ formatLogTag(log.tag) }}</span>
+          <span class="bb-tv-logs-cell bb-tv-logs-message">{{ maskServerAddress ? log.maskedMessage : log.message }}</span>
         </div>
-        <div class="text-xs break-words">{{ maskServerAddress ? log.maskedMessage : log.message }}</div>
       </div>
-    </div>
+    </section>
 
     <modals-dialog v-model="showDialog" :items="dialogItems" @action="dialogAction" />
   </div>
@@ -103,6 +132,21 @@ export default {
         })
         .replace(',', '')
     },
+    formatLogTimestamp(epoch) {
+      const date = new Date(epoch)
+      const pad = (value) => `${value}`.padStart(2, '0')
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+    },
+    formatLogTag(tag) {
+      if (!tag) return '[]'
+      return tag.startsWith('[') ? tag : `[${tag}]`
+    },
+    normalizedLevel(level) {
+      return (level || 'info').toUpperCase()
+    },
+    logLevelClass(level) {
+      return `bb-tv-logs-level-${(level || 'info').toLowerCase()}`
+    },
     getLogsString() {
       return this.logs
         .map((log) => {
@@ -128,6 +172,7 @@ export default {
       })
     },
     scrollToBottom() {
+      if (!this.$refs.logContainer) return
       this.$refs.logContainer.scrollTop = this.$refs.logContainer.scrollHeight
       this.hasScrolled = this.$refs.logContainer.scrollTop > 0
     },
@@ -172,4 +217,135 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.bb-tv-logs-page {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #202020;
+  color: #f4f7f8;
+}
+
+.bb-tv-logs-action-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 56px;
+  padding: 8px 32px;
+  background: #383838;
+}
+
+.bb-tv-logs-action-button.bb-tv-button {
+  min-width: auto;
+  min-height: 40px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 5px;
+  border-color: #59666a;
+  background: #383838;
+  color: #f2f5f6;
+  font-size: 12px;
+  line-height: 15px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+}
+
+.bb-tv-logs-action-copy {
+  width: 78px;
+}
+
+.bb-tv-logs-action-share {
+  width: 88px;
+}
+
+.bb-tv-logs-action-more {
+  width: 58px;
+}
+
+.bb-tv-logs-action-button.bb-tv-button:focus,
+.bb-tv-logs-action-button.bb-tv-button.webos-focused {
+  border-color: #1ad691;
+  box-shadow: 0 0 0 3px rgba(26, 214, 145, 0.9), 0 0 12px 2px rgba(26, 214, 145, 0.28);
+  transform: none;
+}
+
+.bb-tv-logs-table-shell {
+  width: 100%;
+  height: calc(100% - 137px);
+  margin-top: 81px;
+  overflow: hidden;
+  background: #202020;
+}
+
+.bb-tv-logs-table {
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.bb-tv-logs-row {
+  display: grid;
+  grid-template-columns: 98px 190px 120px minmax(0, 1fr);
+  align-items: center;
+  width: 100%;
+  height: 46px;
+  padding: 0 32px;
+  background: #232323;
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.bb-tv-logs-row-alt {
+  background: #2f3030;
+}
+
+.bb-tv-logs-cell {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bb-tv-logs-level {
+  font-weight: 800;
+}
+
+.bb-tv-logs-level-info {
+  color: #18a7ff;
+}
+
+.bb-tv-logs-level-debug {
+  color: #aeb6bc;
+}
+
+.bb-tv-logs-level-warning {
+  color: #ff9f1a;
+}
+
+.bb-tv-logs-level-error {
+  color: #ff4a5d;
+}
+
+.bb-tv-logs-timestamp,
+.bb-tv-logs-tag {
+  color: #aeb6bc;
+}
+
+.bb-tv-logs-message {
+  color: #f3f4f4;
+}
+
+.bb-tv-logs-empty {
+  height: 46px;
+  display: flex;
+  align-items: center;
+  padding: 0 32px;
+  color: #aeb6bc;
+  font-size: 14px;
+  line-height: 18px;
+}
+</style>
 
