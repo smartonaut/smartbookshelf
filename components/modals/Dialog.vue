@@ -1,5 +1,5 @@
 <template>
-  <modals-modal v-model="show" :width="width" height="100%">
+  <modals-modal v-model="show" :width="width" height="100%" initial-focus="[role='option']">
     <template #outer>
       <div v-if="title" class="absolute top-10 left-4 z-40 pt-1 pb-1.5" style="max-width: 80%">
         <p class="text-white text-xl truncate">{{ title }}</p>

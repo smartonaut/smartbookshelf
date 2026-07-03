@@ -1,6 +1,59 @@
 <template>
   <div>
-    <modals-dialog v-model="show" :items="moreMenuItems" @action="moreMenuAction" />
+    <tv-modal-shell
+      v-if="isTvPlatform"
+      v-model="show"
+      aria-label="Item options"
+      shell-test-id="item-more-menu-shell"
+      panel-test-id="item-more-menu-modal"
+      initial-focus="[data-testid^='item-more-option-']"
+      :left="600"
+      :top="240"
+      :width="720"
+      :height="600"
+    >
+      <header class="bb-tv-item-more-header" data-testid="item-more-header">
+        <div class="bb-tv-item-more-title">
+          <span class="material-symbols" aria-hidden="true">more_vert</span>
+          <h2>{{ itemTitle }}</h2>
+        </div>
+        <button type="button" class="bb-tv-item-more-close" data-testid="item-more-close" aria-label="Close item options" @click="show = false">
+          <span class="material-symbols">close</span>
+        </button>
+      </header>
+
+      <section class="bb-tv-item-more-summary" data-testid="item-more-summary">
+        <div class="bb-tv-item-more-cover">
+          <covers-book-cover v-if="libraryItem" :library-item="libraryItem" :width="52" />
+        </div>
+        <div class="bb-tv-item-more-copy">
+          <p class="bb-tv-item-more-copy-title">{{ itemTitle }}</p>
+          <p class="bb-tv-item-more-copy-subtitle">{{ itemSubtitle }}</p>
+        </div>
+      </section>
+
+      <section class="bb-tv-item-more-list" role="listbox" aria-label="Item options" data-testid="item-more-list">
+        <tv-list-row
+          v-for="item in moreMenuItems"
+          :key="item.value"
+          class="bb-tv-item-more-row"
+          role="option"
+          :data-testid="`item-more-option-${item.value}`"
+          @click="moreMenuAction(item.value)"
+        >
+          <span v-if="item.icon" class="material-symbols bb-tv-item-more-icon" aria-hidden="true">{{ item.icon }}</span>
+          <span class="bb-tv-item-more-label">{{ item.text }}</span>
+        </tv-list-row>
+      </section>
+
+      <footer class="bb-tv-item-more-footer" data-testid="item-more-footer">
+        <tv-button variant="secondary" data-testid="item-more-cancel" @click="show = false">
+          {{ $strings.ButtonCancel }}
+        </tv-button>
+      </footer>
+    </tv-modal-shell>
+
+    <modals-dialog v-else v-model="show" :items="moreMenuItems" @action="moreMenuAction" />
     <modals-item-details-modal v-model="showDetailsModal" :library-item="libraryItem" />
     <modals-dialog v-model="showSendEbookDevicesModal" :title="$strings.LabelSelectADevice" :items="ereaderDeviceItems" @action="sendEbookToDeviceAction" />
   </div>
@@ -35,7 +88,10 @@ export default {
   data() {
     return {
       showDetailsModal: false,
-      showSendEbookDevicesModal: false
+      showSendEbookDevicesModal: false,
+      localLibraryItemOverride: null,
+      localEpisodeRemoved: false,
+      localItemRemoved: false
     }
   },
   computed: {
@@ -46,6 +102,11 @@ export default {
       set(val) {
         this.$emit('input', val)
       }
+    },
+    isTvPlatform() {
+      if (this.$platform === 'webos' || this.$platform === 'tizen') return true
+      if (typeof document === 'undefined') return false
+      return ['webos', 'tizen'].includes(document.documentElement.dataset.platform)
     },
     userIsAdminOrUp() {
       return this.$store.getters['user/getIsAdminOrUp']
@@ -171,6 +232,8 @@ export default {
       return !!this.libraryItem?.isLocal
     },
     localLibraryItem() {
+      if (this.localItemRemoved) return null
+      if (this.localLibraryItemOverride) return this.localLibraryItemOverride
       if (this.isLocal) return this.libraryItem
       return this.libraryItem?.localLibraryItem || null
     },
@@ -185,6 +248,7 @@ export default {
       return null
     },
     localEpisode() {
+      if (this.localEpisodeRemoved) return null
       if (this.isLocal) return this.episode
       return this.episode?.localEpisode
     },
@@ -212,6 +276,16 @@ export default {
     },
     title() {
       return this.mediaMetadata.title
+    },
+    itemTitle() {
+      if (this.episode) return this.episode.title || this.title || this.$strings.LabelItem || 'Item'
+      return this.title || this.$strings.LabelItem || 'Item'
+    },
+    itemSubtitle() {
+      const author = this.mediaMetadata.authorName || this.mediaMetadata.author || this.mediaMetadata.authors?.map((item) => item.name).join(', ') || ''
+      const duration = this.episode?.duration || this.media.duration
+      const durationLabel = duration ? this.$elapsedPretty(duration) : ''
+      return [author, durationLabel].filter(Boolean).join(' · ')
     },
     tracks() {
       return this.media.tracks || []
@@ -422,8 +496,9 @@ export default {
             }
           } else {
             // Update local library item and local episode
-            this.libraryItem.localLibraryItem = res
-            this.$delete(this.episode, 'localEpisode')
+            this.localLibraryItemOverride = res
+            this.localEpisodeRemoved = true
+            this.$emit('local-episode-removed', { libraryItem: this.libraryItem, episode: this.episode, localLibraryItem: res })
           }
         } else this.$toast.error('Failed to delete')
       }
@@ -447,7 +522,9 @@ export default {
             }
           } else {
             // Remove localLibraryItem
-            this.$delete(this.libraryItem, 'localLibraryItem')
+            this.localItemRemoved = true
+            this.localLibraryItemOverride = null
+            this.$emit('local-library-item-removed', this.libraryItem)
           }
         } else this.$toast.error('Failed to delete')
       }
@@ -509,3 +586,174 @@ export default {
   mounted() {}
 }
 </script>
+
+<style>
+.bb-tv-item-more-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 720px;
+  height: 70px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.bb-tv-item-more-title {
+  position: absolute;
+  top: 20px;
+  left: 32px;
+  right: 84px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.bb-tv-item-more-title .material-symbols {
+  color: #1ad691;
+  font-size: 24px;
+}
+
+.bb-tv-item-more-title h2 {
+  min-width: 0;
+  margin: 0;
+  color: #f3f4f4;
+  font-size: 22px;
+  line-height: 30px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bb-tv-item-more-close {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 21px;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bb-tv-item-more-summary {
+  position: absolute;
+  top: 70px;
+  left: 0;
+  width: 720px;
+  height: 86px;
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.bb-tv-item-more-cover {
+  position: absolute;
+  top: 17px;
+  left: 32px;
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #1d2426;
+}
+
+.bb-tv-item-more-cover .relative {
+  width: 52px !important;
+  height: 52px !important;
+}
+
+.bb-tv-item-more-copy {
+  position: absolute;
+  top: 24px;
+  left: 100px;
+  right: 32px;
+  height: 40px;
+}
+
+.bb-tv-item-more-copy-title,
+.bb-tv-item-more-copy-subtitle {
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bb-tv-item-more-copy-title {
+  color: #f3f4f4;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 700;
+}
+
+.bb-tv-item-more-copy-subtitle {
+  margin-top: 4px;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.bb-tv-item-more-list {
+  position: absolute;
+  top: 180px;
+  left: 32px;
+  width: 656px;
+  height: 318px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.bb-tv-item-more-row {
+  position: relative;
+  width: 656px;
+  height: 52px;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.bb-tv-item-more-icon {
+  color: #1ad691;
+  font-size: 21px;
+  line-height: 1;
+}
+
+.bb-tv-item-more-label {
+  min-width: 0;
+  color: #f3f4f4;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bb-tv-item-more-footer {
+  position: absolute;
+  top: 514px;
+  left: 0;
+  width: 720px;
+  height: 86px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.045);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 32px;
+}
+
+html[data-platform='webos'] .bb-tv-item-more-row:focus,
+html[data-platform='webos'] .bb-tv-item-more-row.webos-focused,
+html[data-platform='webos'] .bb-tv-item-more-close:focus,
+html[data-platform='webos'] .bb-tv-item-more-close.webos-focused,
+html[data-platform='tizen'] .bb-tv-item-more-row:focus,
+html[data-platform='tizen'] .bb-tv-item-more-row.webos-focused,
+html[data-platform='tizen'] .bb-tv-item-more-close:focus,
+html[data-platform='tizen'] .bb-tv-item-more-close.webos-focused {
+  transform: none !important;
+}
+</style>

@@ -38,7 +38,10 @@ async function findUnreachableClickables(page) {
       text: (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 60)
     })
 
-    const clickables = Array.from(document.querySelectorAll('.cursor-pointer')).filter(isVisible)
+    const clickables = Array.from(document.querySelectorAll('.cursor-pointer')).filter((el) => {
+      if (el.matches('button:disabled, input:disabled, select:disabled, textarea:disabled, [aria-disabled="true"]')) return false
+      return isVisible(el)
+    })
     const orphans = []
     for (const el of clickables) {
       const selfOk = el.matches(selector)

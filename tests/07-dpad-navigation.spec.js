@@ -12,47 +12,10 @@
  */
 const { test, expect } = require('@playwright/test')
 const { connectToServer, SERVER_CONFIGS } = require('./helpers')
-const { markMockSocketConnected, mockAudiobookshelf, seedAuthenticatedSession } = require('./mock-audiobookshelf')
 const ROUTES = require('./routes')
 const nav = require('./nav-helpers')
-
-const toNuxtPath = (hashPath) => hashPath.replace(/^\/#/, '') || '/'
-
-const BOOT = async (page, path, { spa = false } = {}) => {
-  if (spa) {
-    const nuxtPath = toNuxtPath(path)
-    await page.evaluate((target) => window.$nuxt.$router.push(target), nuxtPath)
-    await page.waitForFunction((target) => window.location.hash === `#${target}`, nuxtPath)
-  } else {
-    await page.goto(path)
-  }
-  await page.waitForLoadState('domcontentloaded')
-  // Let the TVRemoteHandler plugin initialize and run its initial-focus pass.
-  await page.waitForTimeout(450)
-}
-
-const BOOT_ROUTE = async (page, route) => {
-  if (route.auth) {
-    await mockAudiobookshelf(page)
-    await seedAuthenticatedSession(page, { libraryId: route.libraryId, includeServerConfig: true })
-    await BOOT(page, '/#/bookshelf')
-    await page.waitForFunction(
-      (libraryId) => {
-        const store = window.$nuxt?.$store
-        return !!store?.state.user?.user && (!libraryId || store.state.libraries.currentLibraryId === libraryId)
-      },
-      route.libraryId || null
-    )
-    await markMockSocketConnected(page)
-    await BOOT(page, route.path, { spa: true })
-  } else if (route.local) {
-    await mockAudiobookshelf(page)
-    await seedAuthenticatedSession(page, { libraryId: route.libraryId, includeServerConfig: false })
-    await BOOT(page, route.path)
-  } else {
-    await BOOT(page, route.path)
-  }
-}
+const { BOOT, BOOT_ROUTE } = require('./route-boot')
+const { bookItem, hydrateAuthenticatedSessionStore, hydratePlaybackSessionStore, markMockSocketConnected, mockAudiobookshelf, seedAuthenticatedSession } = require('./mock-audiobookshelf')
 
 // ── Tier 1: structural invariants (no server) ──────────────────────────────
 
@@ -149,6 +112,214 @@ test.describe('Focusability audit self-check', () => {
   })
 })
 
+// ── Tier 1c: reusable Figma focus component contracts ─────────────────────
+
+test.describe('Figma focus component contracts', () => {
+  async function focusSelector(page, selector) {
+    await page.evaluate((focusSelector) => {
+      const el = document.querySelector(focusSelector)
+      if (!el) throw new Error(`Missing focus target: ${focusSelector}`)
+      if (window.$nuxt?.$tvRemote) window.$nuxt.$tvRemote.setFocus(el)
+      else el.focus()
+    }, selector)
+    await page.waitForTimeout(80)
+  }
+
+  test('book card focus uses the Figma TV ring and scale contract', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/bookshelf', name: 'Bookshelf (book card focus)', auth: true })
+    await expect(page.locator('[id^="book-card-"]').first()).toBeVisible()
+
+    await focusSelector(page, '[id^="book-card-"]')
+    await page.waitForTimeout(260)
+    const focusStyle = await page.locator('[id^="book-card-"]').first().evaluate((el) => {
+      const style = window.getComputedStyle(el)
+      const scale = style.transform.match(/^matrix\(([^,]+)/)?.[1] || '1'
+      return {
+        width: el.offsetWidth,
+        height: el.offsetHeight,
+        boxShadow: style.boxShadow,
+        scale: Number(scale),
+        transitionDuration: style.transitionDuration
+      }
+    })
+
+    expect(focusStyle.width).toBe(200)
+    expect(focusStyle.height).toBe(300)
+    expect(focusStyle.boxShadow).toContain('4px')
+    expect(focusStyle.boxShadow).toContain('10px')
+    expect(focusStyle.scale).toBeCloseTo(1.05, 2)
+    expect(focusStyle.transitionDuration).toContain('0.2s')
+  })
+
+  test('square cover variants use the Figma TV dimensions', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/bookshelf', name: 'Bookshelf (square cover variant)', auth: true, libraryId: 'pod-lib' })
+    const card = page.locator('[id^="book-card-"]').first()
+    await expect(card).toBeVisible()
+
+    const cardBox = await card.evaluate((el) => {
+      const rect = el.getBoundingClientRect()
+      return {
+        width: Math.round(rect.width),
+        height: Math.round(rect.height)
+      }
+    })
+
+    expect(cardBox).toEqual({ width: 200, height: 200 })
+  })
+
+  test('settings switch rows are the D-pad focus target and toggle on OK', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/settings', name: 'Settings (toggle focus)', auth: true, minFocusable: 5 })
+    const row = page.locator('[data-testid="settings-bookshelf-view-row"]')
+    await expect(row).toBeVisible()
+
+    await focusSelector(page, '[data-testid="settings-bookshelf-view-row"]')
+    const before = await row.getAttribute('aria-checked')
+    const focusStyle = await row.evaluate((el) => {
+      const rect = el.getBoundingClientRect()
+      const style = window.getComputedStyle(el)
+      return {
+        x: Math.round(rect.x),
+        y: Math.round(rect.y),
+        width: Math.round(rect.width),
+        height: Math.round(rect.height),
+        backgroundColor: style.backgroundColor,
+        borderColor: style.borderColor,
+        boxShadow: style.boxShadow,
+        role: el.getAttribute('role'),
+        transform: style.transform
+      }
+    })
+
+    expect(focusStyle.x).toBe(64)
+    expect(focusStyle.y).toBe(124)
+    expect(focusStyle.width).toBe(1792)
+    expect(focusStyle.height).toBe(56)
+    expect(focusStyle.role).toBe('switch')
+    expect(focusStyle.backgroundColor).toBe('rgb(56, 56, 56)')
+    expect(focusStyle.borderColor).toBe('rgb(26, 214, 145)')
+    expect(focusStyle.boxShadow).toContain('inset')
+    expect(focusStyle.transform).toBe('none')
+
+    await nav.pressKey(page, 'Enter')
+    await expect(row).toHaveAttribute('aria-checked', before === 'true' ? 'false' : 'true')
+  })
+
+  test('dropdown cycles closed options and exposes open options to D-pad focus', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/localMedia/folders', name: 'Local Folders (dropdown focus)', auth: false, local: true })
+    const trigger = page.locator('.bb-dropdown-trigger').first()
+    await expect(trigger).toBeVisible()
+
+    await focusSelector(page, '.bb-dropdown-trigger')
+    await nav.pressKey(page, 'ArrowRight')
+    await expect(trigger).toContainText('Books')
+
+    await nav.pressKey(page, 'Enter')
+    await expect(page.locator('.bb-dropdown-option.webos-focused')).toContainText('Books')
+
+    await nav.pressKey(page, 'ArrowDown')
+    await expect(page.locator('.bb-dropdown-option.webos-focused')).toContainText('Podcasts')
+
+    await nav.pressKey(page, 'Enter')
+    await expect(trigger).toContainText('Podcasts')
+    await expect(page.locator('.bb-dropdown-option:visible')).toHaveCount(0)
+  })
+
+  test('button and list row primitives use the Figma component library focus states', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/bookshelf', name: 'Bookshelf (component primitives)', auth: true })
+
+    await page.evaluate((libraryItem) => {
+      window.$nuxt.$store.commit('globals/setSelectedPlaylistItems', [{ libraryItem, episode: null }])
+      window.$nuxt.$store.commit('globals/setShowPlaylistsAddCreateModal', true)
+    }, bookItem)
+    await expect(page.locator('[data-testid="add-playlist-modal"]')).toBeVisible()
+
+    const row = page.locator('[data-testid="add-playlist-row-playlist-1"]')
+    await expect(row).toBeVisible()
+    await focusSelector(page, '[data-testid="add-playlist-row-playlist-1"]')
+    await page.waitForTimeout(220)
+
+    const rowState = await row.evaluate((el) => {
+      const style = window.getComputedStyle(el)
+      return {
+        ariaSelected: el.getAttribute('aria-selected'),
+        borderColor: style.borderColor,
+        boxShadow: style.boxShadow,
+        classes: Array.from(el.classList),
+        transform: style.transform
+      }
+    })
+
+    expect(rowState.classes).toContain('bb-tv-list-row')
+    expect(rowState.classes).toContain('bb-tv-list-row-selected')
+    expect(rowState.classes).toContain('bb-tv-add-playlist-row-selected')
+    expect(rowState.ariaSelected).toBe('true')
+    expect(rowState.borderColor).toBe('rgb(26, 214, 145)')
+    expect(rowState.boxShadow).toContain('inset')
+    expect(rowState.boxShadow).toContain('3px')
+    expect(rowState.transform).toBe('none')
+
+    const cancel = page.locator('[data-testid="add-playlist-cancel"]')
+    const confirm = page.locator('[data-testid="add-playlist-confirm"]')
+    await expect(cancel).toHaveClass(/bb-tv-button-secondary/)
+    await expect(confirm).toHaveClass(/bb-tv-button-primary/)
+
+    await focusSelector(page, '[data-testid="add-playlist-confirm"]')
+    await page.waitForTimeout(220)
+    const confirmState = await confirm.evaluate((el) => {
+      const style = window.getComputedStyle(el)
+      return {
+        backgroundColor: style.backgroundColor,
+        boxShadow: style.boxShadow,
+        classes: Array.from(el.classList),
+        transform: style.transform
+      }
+    })
+
+    expect(confirmState.classes).toContain('bb-tv-button')
+    expect(confirmState.classes).toContain('bb-tv-button-primary')
+    expect(confirmState.backgroundColor).toBe('rgb(26, 214, 145)')
+    expect(confirmState.boxShadow).toContain('3px')
+    expect(confirmState.transform).toBe('none')
+  })
+
+  test('toast notifications use the Figma TV component library shell', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/bookshelf', name: 'Bookshelf (toast primitives)', auth: true })
+
+    await page.evaluate(() => {
+      window.$nuxt.$toast.clear()
+      window.$nuxt.$toast.success('Added to Fixture Playlist', { timeout: false })
+      window.$nuxt.$toast.info('Sleep timer set for 30 minutes', { timeout: false })
+      window.$nuxt.$toast.error('Could not connect to Home Server', { timeout: false })
+    })
+
+    const toasts = page.locator('.Vue-Toastification__toast.bb-tv-toast')
+    await expect(toasts).toHaveCount(3)
+    await expect(page.locator('.Vue-Toastification__toast--success.bb-tv-toast')).toHaveCount(1)
+    await expect(page.locator('.Vue-Toastification__toast--info.bb-tv-toast')).toHaveCount(1)
+    await expect(page.locator('.Vue-Toastification__toast--error.bb-tv-toast')).toHaveCount(1)
+
+    const toastStyle = await toasts.first().evaluate((el) => {
+      const rect = el.getBoundingClientRect()
+      const style = window.getComputedStyle(el)
+      return {
+        backgroundColor: style.backgroundColor,
+        borderRadius: style.borderRadius,
+        borderWidth: style.borderWidth,
+        boxShadow: style.boxShadow,
+        height: Math.round(rect.height),
+        minHeight: style.minHeight
+      }
+    })
+
+    expect(toastStyle.height).toBeGreaterThanOrEqual(64)
+    expect(toastStyle.minHeight).toBe('64px')
+    expect(toastStyle.borderRadius).toBe('8px')
+    expect(toastStyle.borderWidth).toBe('2px')
+    expect(toastStyle.backgroundColor).toBe('rgb(56, 56, 56)')
+    expect(toastStyle.boxShadow).toContain('32px')
+  })
+})
+
 // ── Tier 2: per-route focusability audit (best-effort server) ──────────────
 
 test.describe('Per-route focusability audit', () => {
@@ -172,12 +343,693 @@ test.describe('Per-route focusability audit', () => {
 
       if ((route.minFocusable ?? 1) > 0) {
         // The plugin's router.afterEach should have placed focus on visible content.
+        await page
+          .waitForFunction(() => {
+            const active = document.activeElement
+            return !!active && active !== document.body && active !== document.documentElement
+          }, null, { timeout: 2500 })
+          .catch(() => {})
         const focused = await nav.getFocused(page)
         expect(focused, 'an element should be focused after load').not.toBeNull()
         expect(focused.inViewport, 'initial focus must be on a visible element').toBe(true)
       }
     })
   }
+})
+
+test.describe('Stats TV navigation', () => {
+  test('recent listening sessions are D-pad rows and open their item page', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/stats', name: 'Stats', auth: true, minFocusable: 1 })
+    await expect(page.locator('[data-testid="stats-session-row-1"]')).toBeVisible()
+
+    await page.waitForFunction(() => document.activeElement?.dataset?.testid === 'stats-session-row-1')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('stats-session-row-1')
+
+    await nav.pressKey(page, 'ArrowDown')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('stats-session-row-2')
+
+    await nav.pressKey(page, 'Enter')
+    await expect(page).toHaveURL(/#\/item\/item-1/)
+  })
+})
+
+// ── Tier 2b: drawer modal behavior ────────────────────────────────────────
+
+test.describe('Side drawer sign-out confirmation', () => {
+  test('opens a remote-safe confirm modal and clears saved tokens only after confirm', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/bookshelf', name: 'Bookshelf (sign out confirm)', auth: true })
+    await page.locator('[aria-label="Toggle navigation"]').click()
+    await page.locator('#side-drawer-panel').getByRole('button', { name: 'Sign Out' }).click()
+
+    const modal = page.locator('[data-testid="confirm-modal"]')
+    await expect(modal).toBeVisible()
+    await expect(page.locator('#side-drawer-panel')).not.toHaveClass(/bb-tv-sidebar-expanded/)
+
+    let focused = await nav.getFocused(page)
+    expect(focused.classes).toContain('bb-confirm-button-secondary')
+
+    await nav.pressKey(page, 'Escape')
+    await expect(modal).toBeHidden()
+    await expect(page).toHaveURL(/#\/bookshelf/)
+
+    await page.locator('[aria-label="Toggle navigation"]').click()
+    await page.locator('#side-drawer-panel').getByRole('button', { name: 'Sign Out' }).click()
+    await expect(modal).toBeVisible()
+
+    await nav.pressKey(page, 'ArrowRight')
+    focused = await nav.getFocused(page)
+    expect(focused.classes).toContain('bb-confirm-button-danger')
+
+    await nav.pressKey(page, 'Enter')
+    await expect(page).toHaveURL(/#\/connect/, { timeout: 12000 })
+    await expect(modal).toBeHidden()
+
+    const savedSession = await page.evaluate(() => {
+      const device = JSON.parse(window.localStorage.getItem('device'))
+      const config = device.serverConnectionConfigs.find((server) => server.id === 'server-a')
+      return {
+        token: config?.token || null,
+        refreshToken: window.localStorage.getItem('refresh_token_server-a')
+      }
+    })
+    expect(savedSession).toEqual({ token: null, refreshToken: null })
+  })
+})
+
+// ── Tier 2c: connect keyboard modal behavior ──────────────────────────────
+
+test.describe('Connect on-screen keyboard', () => {
+  test('opens only on explicit edit and writes keys through D-pad focus', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/connect', name: 'Connect (keyboard)', auth: false })
+
+    const modal = page.locator('[data-testid="tv-keyboard-modal"]')
+    await nav.pressKey(page, 'ArrowDown')
+    await expect(modal).toHaveCount(0)
+
+    let active = await page.evaluate(() => ({
+      tag: document.activeElement?.tagName,
+      proxyFocused: document.activeElement?.matches('[data-tv-input-control]') || false
+    }))
+    expect(active).toEqual({ tag: 'DIV', proxyFocused: true })
+
+    await nav.pressKey(page, 'Enter')
+    await expect(modal).toBeVisible()
+    await expect(page.locator('#connect-address')).not.toBeFocused()
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('tv-keyboard-key-1')
+
+    await nav.pressKey(page, 'Enter')
+    await expect(page.locator('#connect-address')).toHaveValue('1')
+
+    await nav.pressKey(page, 'ArrowRight')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('tv-keyboard-key-2')
+    await nav.pressKey(page, 'Enter')
+    await expect(page.locator('#connect-address')).toHaveValue('12')
+
+    const orphans = await nav.findUnreachableClickables(page)
+    expect(
+      orphans,
+      `Unreachable clickable regions with on-screen keyboard open:\n` +
+        orphans.map((o) => `  <${o.tag} class="${o.classes}"> "${o.text}"`).join('\n')
+    ).toEqual([])
+
+    await page.locator('[data-testid="tv-keyboard-key-done"]').click()
+    await expect(modal).toHaveCount(0)
+    active = await page.evaluate(() => ({
+      tag: document.activeElement?.tagName,
+      proxyFocused: document.activeElement?.matches('[data-tv-input-control]') || false
+    }))
+    expect(active).toEqual({ tag: 'DIV', proxyFocused: true })
+  })
+})
+
+// ── Tier 2d: search keyboard modal behavior ───────────────────────────────
+
+test.describe('Search on-screen keyboard', () => {
+  test('uses explicit TV keyboard entry instead of native input focus', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/search', name: 'Search (keyboard)', auth: true, minFocusable: 1 })
+
+    const modal = page.locator('[data-testid="tv-keyboard-modal"]')
+    await expect(modal).toHaveCount(0)
+    await page.waitForFunction(() => document.activeElement?.dataset?.testid === 'search-input-control')
+
+    let active = await page.evaluate(() => ({
+      tag: document.activeElement?.tagName,
+      proxyFocused: document.activeElement?.matches('[data-tv-input-control]') || false
+    }))
+    expect(active).toEqual({ tag: 'DIV', proxyFocused: true })
+
+    await nav.pressKey(page, 'ArrowDown')
+    await expect(modal).toHaveCount(0)
+    active = await page.evaluate(() => ({
+      tag: document.activeElement?.tagName,
+      proxyFocused: document.activeElement?.matches('[data-tv-input-control]') || false
+    }))
+    expect(active.tag).not.toBe('INPUT')
+
+    await nav.pressKey(page, 'Enter')
+    await expect(modal).toBeVisible()
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('tv-keyboard-key-1')
+
+    await nav.pressKey(page, 'Enter')
+    await expect(page.locator('[data-testid="search-input-control"]')).toContainText('1')
+
+    await page.locator('[data-testid="tv-keyboard-key-done"]').click()
+    await expect(modal).toHaveCount(0)
+    await expect(page.locator('a[href="#/item/item-1"]')).toBeVisible({ timeout: 3000 })
+    active = await page.evaluate(() => ({
+      tag: document.activeElement?.tagName,
+      proxyFocused: document.activeElement?.matches('[data-tv-input-control]') || false
+    }))
+    expect(active).toEqual({ tag: 'DIV', proxyFocused: true })
+  })
+})
+
+// ── Tier 2d: redesigned Figma modal focus safety ──────────────────────────
+
+test.describe('TV Figma modals', () => {
+  test('add to playlist modal keeps D-pad focus inside playlist actions', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/bookshelf', name: 'Bookshelf (add to playlist modal)', auth: true })
+
+    await page.evaluate((libraryItem) => {
+      window.$nuxt.$store.commit('globals/setSelectedPlaylistItems', [{ libraryItem, episode: null }])
+      window.$nuxt.$store.commit('globals/setShowPlaylistsAddCreateModal', true)
+    }, bookItem)
+    await expect(page.locator('[data-testid="add-playlist-modal"]')).toBeVisible()
+    await expect(page.locator('[data-testid="add-playlist-row-playlist-1"]')).toBeVisible()
+    await page.waitForTimeout(80)
+
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('add-playlist-row-playlist-1')
+    await nav.pressKey(page, 'ArrowDown')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('add-playlist-create')
+
+    await nav.pressKey(page, 'Escape')
+    await expect(page.locator('[data-testid="add-playlist-modal"]')).toHaveCount(0)
+  })
+
+  test('sort and filter sheet moves between columns and updates filter settings', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/bookshelf', name: 'Bookshelf (sort filter sheet)', auth: true })
+
+    await page.locator('.bb-tv-toolbar-chip').first().click()
+    await expect(page.locator('[data-testid="sort-filter-sheet"]')).toBeVisible()
+    await page.waitForTimeout(80)
+
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('sort-filter-sort-recently-added')
+    await nav.pressKey(page, 'ArrowRight')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('sort-filter-filter-all')
+
+    await nav.pressKey(page, 'ArrowDown')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('sort-filter-filter-downloaded')
+    await nav.pressKey(page, 'Enter')
+
+    const filterBy = await page.evaluate(() => window.$nuxt.$store.state.user.settings.mobileFilterBy)
+    expect(filterBy).toBe('downloaded')
+
+    await nav.pressKey(page, 'Escape')
+    await expect(page.locator('[data-testid="sort-filter-sheet"]')).toHaveCount(0)
+  })
+
+  test('item options and details modals use reusable TV focus primitives', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/item/item-1', name: 'Book Detail (item options modal)', auth: true })
+    await expect(page.locator('[data-testid="item-more-button"]')).toBeVisible()
+
+    await page.locator('[data-testid="item-more-button"]').click()
+    await expect(page.locator('[data-testid="item-more-menu-modal"]')).toBeVisible()
+    await page.waitForTimeout(120)
+
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('item-more-option-history')
+    await nav.pressKey(page, 'ArrowDown')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('item-more-option-markFinished')
+
+    let orphans = await nav.findUnreachableClickables(page)
+    expect(
+      orphans,
+      `Unreachable clickable regions with item options open:\n` +
+        orphans.map((o) => `  <${o.tag} class="${o.classes}"> "${o.text}"`).join('\n')
+    ).toEqual([])
+
+    await page.locator('[data-testid="item-more-option-details"]').click()
+    await expect(page.locator('[data-testid="item-more-menu-modal"]')).toHaveCount(0)
+    await expect(page.locator('[data-testid="item-details-modal"]')).toBeVisible()
+    await page.waitForTimeout(120)
+
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('item-details-close')
+    orphans = await nav.findUnreachableClickables(page)
+    expect(
+      orphans,
+      `Unreachable clickable regions with item details open:\n` +
+        orphans.map((o) => `  <${o.tag} class="${o.classes}"> "${o.text}"`).join('\n')
+    ).toEqual([])
+
+    await nav.pressKey(page, 'Escape')
+    await expect(page.locator('[data-testid="item-details-modal"]')).toHaveCount(0)
+  })
+})
+
+// ── Tier 2e: legacy modal focus safety ───────────────────────────────────
+
+test.describe('Legacy modal focus safety', () => {
+  async function openSettingsModal(page, methodName) {
+    await BOOT_ROUTE(page, { path: '/#/settings', name: `Settings (${methodName})`, auth: true, minFocusable: 5 })
+    await page.waitForFunction(() => {
+      const findSettingsVm = (vm, seen = new Set()) => {
+        if (!vm || seen.has(vm)) return null
+        seen.add(vm)
+        if (typeof vm.showSleepTimerOptions === 'function' && typeof vm.showAutoSleepTimerRewindOptions === 'function') return vm
+        for (const child of vm.$children || []) {
+          const found = findSettingsVm(child, seen)
+          if (found) return found
+        }
+        return null
+      }
+
+      const settings = findSettingsVm(window.$nuxt)
+      return !!settings && settings.loading === false
+    })
+
+    await page.evaluate(async (method) => {
+      const findSettingsVm = (vm, seen = new Set()) => {
+        if (!vm || seen.has(vm)) return null
+        seen.add(vm)
+        if (typeof vm.showSleepTimerOptions === 'function' && typeof vm.showAutoSleepTimerRewindOptions === 'function') return vm
+        for (const child of vm.$children || []) {
+          const found = findSettingsVm(child, seen)
+          if (found) return found
+        }
+        return null
+      }
+
+      const settings = findSettingsVm(window.$nuxt)
+      if (!settings) throw new Error('Settings component not found')
+      settings.settings.autoSleepTimer = true
+      settings.settings.autoSleepTimerAutoRewind = true
+      await new Promise((resolve) => settings.$nextTick(resolve))
+      settings[method]()
+    }, methodName)
+
+    await expect(page.locator('.modal, .bb-tv-modal-shell')).toBeVisible()
+    await page.waitForTimeout(120)
+  }
+
+  async function expectNoUnreachableClickables(page, label) {
+    const orphans = await nav.findUnreachableClickables(page)
+    expect(
+      orphans,
+      `Unreachable clickable regions with ${label} open:\n` +
+      orphans.map((o) => `  <${o.tag} class="${o.classes}"> "${o.text}"`).join('\n')
+    ).toEqual([])
+  }
+
+  async function waitForFocusedOptionText(page, text) {
+    await page.waitForFunction(
+      (expectedText) => {
+        const active = document.activeElement
+        return active?.getAttribute('role') === 'option' && (active.textContent || '').includes(expectedText)
+      },
+      text,
+      { timeout: 6000 }
+    )
+  }
+
+  test('settings sleep timer length modal starts on the first timer option', async ({ page }) => {
+    await openSettingsModal(page, 'showSleepTimerOptions')
+
+    await expect(page.locator('[data-testid="sleep-timer-length-option-5"]')).toBeVisible()
+    await waitForFocusedOptionText(page, '5 min')
+    expect(await page.evaluate(() => document.activeElement?.textContent || '')).toContain('5 min')
+    await expectNoUnreachableClickables(page, 'sleep timer length modal')
+
+    await nav.pressKey(page, 'ArrowDown')
+    await waitForFocusedOptionText(page, '10 min')
+    expect(await page.evaluate(() => document.activeElement?.textContent || '')).toContain('10 min')
+
+    await nav.pressKey(page, 'Escape')
+    await expect(page.locator('[data-testid="sleep-timer-length-option-5"]')).toHaveCount(0)
+  })
+
+  test('settings auto rewind length modal exposes every row to remote focus', async ({ page }) => {
+    await openSettingsModal(page, 'showAutoSleepTimerRewindOptions')
+
+    await expect(page.locator('[data-testid="auto-sleep-rewind-option-5"]')).toBeVisible()
+    await waitForFocusedOptionText(page, '5 min')
+    expect(await page.evaluate(() => document.activeElement?.textContent || '')).toContain('5 min')
+    await expectNoUnreachableClickables(page, 'auto sleep rewind length modal')
+
+    await nav.pressKey(page, 'ArrowDown')
+    await waitForFocusedOptionText(page, '10 min')
+    expect(await page.evaluate(() => document.activeElement?.textContent || '')).toContain('10 min')
+
+    await nav.pressKey(page, 'Escape')
+    await expect(page.locator('[data-testid="auto-sleep-rewind-option-5"]')).toHaveCount(0)
+  })
+
+  test('settings generic option dialog focuses option rows instead of chrome', async ({ page }) => {
+    await openSettingsModal(page, 'showThemeOptions')
+
+    await expect(page.getByRole('option', { name: /Black/ })).toBeVisible()
+    await waitForFocusedOptionText(page, 'Black')
+    expect(await page.evaluate(() => document.activeElement?.getAttribute('role'))).toBe('option')
+    expect(await page.evaluate(() => document.activeElement?.textContent || '')).toContain('Black')
+    await expectNoUnreachableClickables(page, 'theme option dialog')
+
+    await nav.pressKey(page, 'ArrowDown')
+    await waitForFocusedOptionText(page, 'Dark')
+    expect(await page.evaluate(() => document.activeElement?.textContent || '')).toContain('Dark')
+
+    await nav.pressKey(page, 'Escape')
+    await expect(page.getByRole('option', { name: /Black/ })).toHaveCount(0)
+  })
+
+  test('appbar library picker opens on library rows and traps D-pad focus', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/bookshelf', name: 'Bookshelf (library picker modal)', auth: true })
+
+    await page.locator('.bb-tv-library-chip').first().click()
+    await expect(page.getByRole('option', { name: /Audiobooks/ })).toBeVisible()
+    await page.waitForTimeout(120)
+
+    await waitForFocusedOptionText(page, 'Audiobooks')
+    expect(await page.evaluate(() => document.activeElement?.getAttribute('role'))).toBe('option')
+    expect(await page.evaluate(() => document.activeElement?.textContent || '')).toContain('Audiobooks')
+    await expectNoUnreachableClickables(page, 'library picker modal')
+
+    await nav.pressKey(page, 'ArrowDown')
+    await waitForFocusedOptionText(page, 'Podcasts')
+    expect(await page.evaluate(() => document.activeElement?.textContent || '')).toContain('Podcasts')
+
+    await nav.pressKey(page, 'Escape')
+    await expect(page.getByRole('option', { name: /Audiobooks/ })).toHaveCount(0)
+  })
+
+  test('player chapters modal focuses chapter rows instead of the close icon', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/bookshelf', name: 'Bookshelf (chapters modal)', auth: true })
+    await hydratePlaybackSessionStore(page, { fullscreen: true, currentTime: 120 })
+
+    await page.locator('.tv-player-action-card').filter({ hasText: 'CHAPTERS' }).click()
+    await expect(page.locator('[data-testid="chapter-row-phm-chapter-1"]')).toBeVisible()
+    await page.waitForTimeout(120)
+
+    await waitForFocusedOptionText(page, 'Ch 1 - The Mission')
+    expect(await page.evaluate(() => document.activeElement?.textContent || '')).toContain('Ch 1 - The Mission')
+    await expectNoUnreachableClickables(page, 'chapters modal')
+
+    await nav.pressKey(page, 'ArrowDown')
+    await waitForFocusedOptionText(page, 'Ch 2 - Awake')
+    expect(await page.evaluate(() => document.activeElement?.textContent || '')).toContain('Ch 2 - Awake')
+
+    await nav.pressKey(page, 'Escape')
+    await expect(page.locator('[data-testid="chapter-row-phm-chapter-1"]')).toHaveCount(0)
+  })
+
+  test('select local folder modal focuses folder options for remote navigation', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/bookshelf', name: 'Bookshelf (local folder picker)', auth: true })
+
+    await page.evaluate(() => {
+      window.localStorage.setItem(
+        'localFolders',
+        JSON.stringify([
+          {
+            id: 'folder-1',
+            name: 'USB Audiobooks',
+            mediaType: 'book',
+            contentUrl: 'capacitor://usb-audiobooks'
+          }
+        ])
+      )
+      window.$nuxt.$store.commit('globals/showSelectLocalFolderModal', {
+        mediaType: 'book',
+        callback: () => {}
+      })
+    })
+    await expect(page.locator('[data-testid="local-folder-option-folder-1"]')).toBeVisible()
+    await page.waitForTimeout(320)
+
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('local-folder-option-folder-1')
+    await expectNoUnreachableClickables(page, 'local folder picker modal')
+
+    await nav.pressKey(page, 'ArrowDown')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('local-folder-option-internal-book')
+
+    await nav.pressKey(page, 'Escape')
+    await expect(page.locator('[data-testid="local-folder-option-folder-1"]')).toHaveCount(0)
+  })
+})
+
+// ── Tier 2e: home state focus safety ───────────────────────────────────────
+
+test.describe('Home Figma states', () => {
+  async function bootBookshelfState(page, mockOptions = {}) {
+    await mockAudiobookshelf(page, mockOptions)
+    await seedAuthenticatedSession(page, { includeServerConfig: true, includeLocalMedia: false })
+    await BOOT(page, '/#/bookshelf')
+    await hydrateAuthenticatedSessionStore(page)
+    await markMockSocketConnected(page)
+  }
+
+  for (const state of [
+    { name: 'loading', mockOptions: { personalizedMode: 'loading', personalizedDelayMs: 60000 } },
+    { name: 'empty', mockOptions: { personalizedMode: 'empty' } },
+    { name: 'error', mockOptions: { personalizedMode: 'error' } }
+  ]) {
+    test(`${state.name} state has no remote-unreachable click targets`, async ({ page }) => {
+      await bootBookshelfState(page, state.mockOptions)
+      await expect(page.locator(`[data-testid="home-${state.name}-state"]`)).toBeVisible()
+
+      const orphans = await nav.findUnreachableClickables(page)
+      expect(
+        orphans,
+        `Unreachable clickable regions in home ${state.name} state:\n` +
+          orphans.map((o) => `  <${o.tag} class="${o.classes}"> "${o.text}"`).join('\n')
+      ).toEqual([])
+    })
+  }
+})
+
+// ── Tier 2e: book detail state focus safety ────────────────────────────────
+
+test.describe('Book Detail Figma states', () => {
+  async function bootBookDetailState(page, mockOptions = {}) {
+    await mockAudiobookshelf(page, mockOptions)
+    await seedAuthenticatedSession(page, { includeServerConfig: true, includeLocalMedia: false })
+    await BOOT(page, '/#/bookshelf')
+    await hydrateAuthenticatedSessionStore(page)
+    await markMockSocketConnected(page)
+    await BOOT(page, '/#/item/item-1', { spa: true })
+  }
+
+  async function focusByTestId(page, testId) {
+    await page.evaluate((testId) => {
+      const el = document.querySelector(`[data-testid="${testId}"]`)
+      if (!el) throw new Error(`Missing focus target: ${testId}`)
+      window.$nuxt?.$tvRemote?.setFocus(el)
+      if (!window.$nuxt?.$tvRemote) el.focus()
+    }, testId)
+    await page.waitForTimeout(80)
+  }
+
+  for (const state of [
+    { name: 'empty', mockOptions: { itemMode: 'empty' } },
+    { name: 'error', mockOptions: { itemMode: 'error' } }
+  ]) {
+    test(`${state.name} state has no remote-unreachable click targets`, async ({ page }) => {
+      await bootBookDetailState(page, state.mockOptions)
+      await expect(page.locator(`[data-testid="book-detail-${state.name}-state"]`)).toBeVisible()
+
+      const orphans = await nav.findUnreachableClickables(page)
+      expect(
+        orphans,
+        `Unreachable clickable regions in book detail ${state.name} state:\n` +
+          orphans.map((o) => `  <${o.tag} class="${o.classes}"> "${o.text}"`).join('\n')
+      ).toEqual([])
+    })
+  }
+
+  test('empty state action row moves left and right by D-pad', async ({ page }) => {
+    await bootBookDetailState(page, { itemMode: 'empty' })
+    await expect(page.locator('[data-testid="book-detail-empty-state"]')).toBeVisible()
+
+    await focusByTestId(page, 'book-detail-empty-home')
+    await nav.pressKey(page, 'ArrowRight')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('book-detail-empty-search')
+
+    await nav.pressKey(page, 'ArrowLeft')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('book-detail-empty-home')
+  })
+
+  test('error state retry remains the recovery focus target', async ({ page }) => {
+    await bootBookDetailState(page, { itemMode: 'error' })
+    await expect(page.locator('[data-testid="book-detail-error-state"]')).toBeVisible()
+
+    await focusByTestId(page, 'book-detail-error-retry')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('book-detail-error-retry')
+  })
+})
+
+// ── Tier 2f: playback overlays ─────────────────────────────────────────────
+
+test.describe('Audio player Figma playback states', () => {
+  async function focusPlayerControl(page, selector) {
+    await page.evaluate((selector) => {
+      const el = document.querySelector(selector)
+      if (!el) throw new Error(`Missing player control: ${selector}`)
+      window.$nuxt?.$tvRemote?.setFocus(el)
+      if (!window.$nuxt?.$tvRemote) el.focus()
+    }, selector)
+    await page.waitForTimeout(80)
+  }
+
+  test('fullscreen transport is remote-reachable and Back collapses to mini player', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/bookshelf', name: 'Bookshelf (player fullscreen)', auth: true })
+    await hydratePlaybackSessionStore(page, { fullscreen: true })
+
+    await focusPlayerControl(page, '#playerControls .play-btn')
+    let focused = await nav.getFocused(page)
+    expect(focused.classes).toContain('play-btn')
+
+    await nav.pressKey(page, 'ArrowLeft')
+    focused = await nav.getFocused(page)
+    expect(focused.classes).toContain('jump-icon')
+
+    await nav.pressKey(page, 'ArrowRight')
+    focused = await nav.getFocused(page)
+    expect(focused.classes).toContain('play-btn')
+
+    await nav.pressKey(page, 'Escape')
+    await expect(page.locator('#streamContainer')).not.toHaveClass(/fullscreen/)
+    await expect(page).toHaveURL(/#\/bookshelf/)
+  })
+
+  test('mini player exposes the full TV transport to the D-pad', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/bookshelf', name: 'Bookshelf (mini player)', auth: true })
+    await hydratePlaybackSessionStore(page, { fullscreen: false })
+
+    const orphans = await nav.findUnreachableClickables(page)
+    expect(
+      orphans,
+      `Unreachable clickable regions with mini player open:\n` +
+        orphans.map((o) => `  <${o.tag} class="${o.classes}"> "${o.text}"`).join('\n')
+    ).toEqual([])
+
+    const visibleControls = await page.locator('#playerControls [data-focusable]:visible').count()
+    expect(visibleControls).toBe(5)
+
+    await focusPlayerControl(page, '#playerControls .play-btn')
+    await nav.pressKey(page, 'ArrowRight')
+    let focused = await nav.getFocused(page)
+    expect(focused.classes).toContain('jump-icon')
+
+    await nav.pressKey(page, 'ArrowRight')
+    focused = await nav.getFocused(page)
+    expect(focused.classes).toContain('next-icon')
+  })
+
+  test('network lost recovery is remote-reachable without stale transport targets', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/bookshelf', name: 'Bookshelf (player network lost)', auth: true })
+    await hydratePlaybackSessionStore(page, { fullscreen: true, networkConnected: false })
+
+    await expect(page.locator('[data-testid="player-network-lost-state"]')).toBeVisible()
+    await expect(page.locator('#playerControls')).toHaveCount(0)
+
+    const orphans = await nav.findUnreachableClickables(page)
+    expect(
+      orphans,
+      `Unreachable clickable regions with player network lost:\n` +
+        orphans.map((o) => `  <${o.tag} class="${o.classes}"> "${o.text}"`).join('\n')
+    ).toEqual([])
+
+    await focusPlayerControl(page, '[data-testid="player-network-reconnect"]')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('player-network-reconnect')
+  })
+
+  test('screensaver dismisses on remote input before underlying controls move', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/bookshelf', name: 'Bookshelf (player screensaver)', auth: true })
+    await hydratePlaybackSessionStore(page, { fullscreen: true, screensaver: true, screensaverNowIso: '2026-06-27T22:42:00' })
+
+    await expect(page.locator('[data-testid="player-screensaver-state"]')).toBeVisible()
+    await expect(page.locator('#playerControls')).toHaveCount(0)
+
+    const orphans = await nav.findUnreachableClickables(page)
+    expect(
+      orphans,
+      `Unreachable clickable regions with player screensaver:\n` +
+        orphans.map((o) => `  <${o.tag} class="${o.classes}"> "${o.text}"`).join('\n')
+    ).toEqual([])
+
+    await nav.pressKey(page, 'ArrowRight')
+    await expect(page.locator('[data-testid="player-screensaver-state"]')).toHaveCount(0)
+    await expect(page.locator('#playerControls')).toBeVisible()
+    const focused = await nav.getFocused(page)
+    expect(focused.classes || []).not.toContain('jump-icon')
+    expect(focused.classes || []).not.toContain('next-icon')
+  })
+
+  test('bookmarks modal starts on the create action instead of modal chrome', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/bookshelf', name: 'Bookshelf (bookmarks modal)', auth: true })
+    await hydratePlaybackSessionStore(page, { fullscreen: true, currentTime: 120 })
+    await page.evaluate(() => {
+      const findAudioPlayerContainer = (vm, seen = new Set()) => {
+        if (!vm || seen.has(vm)) return null
+        seen.add(vm)
+        if (vm.$refs?.audioPlayer && typeof vm.showBookmarks === 'function') return vm
+        for (const child of vm.$children || []) {
+          const found = findAudioPlayerContainer(child, seen)
+          if (found) return found
+        }
+        return null
+      }
+      const container = findAudioPlayerContainer(window.$nuxt)
+      if (!container) throw new Error('AudioPlayerContainer component not found')
+      container.serverLibraryItemId = 'player-item-1'
+    })
+
+    await page.locator('.tv-player-action-card').filter({ hasText: 'BOOKMARKS' }).click()
+    await expect(page.locator('[data-testid="bookmark-create"]')).toBeVisible()
+    await page.waitForTimeout(120)
+
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('bookmark-create')
+    const orphans = await nav.findUnreachableClickables(page)
+    expect(
+      orphans,
+      `Unreachable clickable regions with bookmarks modal open:\n` +
+        orphans.map((o) => `  <${o.tag} class="${o.classes}"> "${o.text}"`).join('\n')
+    ).toEqual([])
+
+    await nav.pressKey(page, 'Escape')
+    await expect(page.locator('[data-testid="bookmark-create"]')).toHaveCount(0)
+  })
+
+  test('sleep timer modal exposes timer choices to D-pad focus', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/bookshelf', name: 'Bookshelf (sleep timer modal)', auth: true })
+    await hydratePlaybackSessionStore(page, { fullscreen: true })
+
+    await page.locator('.tv-player-action-card').filter({ hasText: 'SLEEP' }).click()
+    await expect(page.locator('[data-testid="sleep-timer-modal"]')).toBeVisible()
+    await page.waitForTimeout(80)
+
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('sleep-timer-option-5')
+    await nav.pressKey(page, 'ArrowDown')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('sleep-timer-option-10')
+
+    await nav.pressKey(page, 'Escape')
+    await expect(page.locator('[data-testid="sleep-timer-modal"]')).toHaveCount(0)
+  })
+
+  test('speed picker modal updates selected speed through D-pad focus', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/bookshelf', name: 'Bookshelf (speed picker modal)', auth: true })
+    await hydratePlaybackSessionStore(page, { fullscreen: true })
+
+    await page.locator('.tv-player-action-card').filter({ hasText: 'SPEED' }).click()
+    await expect(page.locator('[data-testid="speed-picker-modal"]')).toBeVisible()
+    await page.waitForTimeout(80)
+
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('speed-picker-preset-1')
+    await nav.pressKey(page, 'ArrowRight')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('speed-picker-preset-1.25')
+
+    await nav.pressKey(page, 'Enter')
+    await expect(page.locator('[data-testid="speed-picker-value"]')).toHaveText('1.25×')
+
+    await nav.pressKey(page, 'Escape')
+    await expect(page.locator('[data-testid="speed-picker-modal"]')).toHaveCount(0)
+  })
 })
 
 // ── Tier 3: multi-server audit (all configured servers) ───────────────────

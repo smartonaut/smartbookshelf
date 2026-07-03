@@ -1,36 +1,51 @@
 <template>
-  <modals-modal v-model="show" @input="modalInput" :width="200" height="100%">
-    <template #outer>
-      <div class="absolute top-8 left-4 z-40">
-        <p class="text-white text-2xl truncate">{{ $strings.LabelPlaybackSpeed }}</p>
+  <tv-modal-shell v-model="show" aria-label="Playback Speed" panel-test-id="speed-picker-modal" initial-focus="[data-testid='speed-picker-preset-1']" :left="680" :top="230" :width="560" :height="620">
+    <header class="bb-tv-speed-header" data-testid="speed-picker-header">
+      <div class="bb-tv-speed-title">
+        <span class="material-symbols" aria-hidden="true">bolt</span>
+        <h2>{{ $strings.LabelPlaybackSpeed }}</h2>
       </div>
-    </template>
+      <button type="button" class="bb-tv-speed-close" data-focusable aria-label="Close playback speed" @click="show = false">
+        <span class="material-symbols" aria-hidden="true">close</span>
+      </button>
+    </header>
 
-    <div class="w-full h-full overflow-hidden absolute top-0 left-0 flex items-center justify-center">
-      <div class="w-full overflow-x-hidden overflow-y-auto bg-primary rounded-lg border border-border" style="max-height: 75%" @click.stop>
-        <ul class="w-full" role="listbox" aria-labelledby="listbox-label">
-          <template v-for="rate in rates">
-            <li :key="rate" class="text-fg select-none relative py-4" :class="rate === selected ? 'bg-bg-hover/50' : ''" role="option" @click="clickedOption(rate)">
-              <div class="flex items-center justify-center">
-                <span class="font-normal block truncate text-lg">{{ rate }}x</span>
-              </div>
-            </li>
-          </template>
-        </ul>
-        <div class="flex items-center justify-center py-3 border-t border-fg/10">
-          <button :disabled="!canDecrement" @click="decrement" class="icon-num-btn w-8 h-8 text-fg-muted rounded border border-border flex items-center justify-center">
-            <span class="material-symbols">remove</span>
-          </button>
-          <div class="w-24 text-center">
-            <p class="text-xl">{{ playbackRate }}<span class="text-lg">⨯</span></p>
-          </div>
-          <button :disabled="!canIncrement" @click="increment" class="icon-num-btn w-8 h-8 text-fg-muted rounded border border-border flex items-center justify-center">
-            <span class="material-symbols">add</span>
-          </button>
-        </div>
-      </div>
-    </div>
-  </modals-modal>
+    <section class="bb-tv-speed-current" data-testid="speed-picker-current">
+      <p class="bb-tv-speed-value" data-testid="speed-picker-value">{{ speedLabel }}</p>
+      <p class="bb-tv-speed-caption">Normal speed</p>
+    </section>
+
+    <section class="bb-tv-speed-slider" data-testid="speed-picker-slider" aria-hidden="true">
+      <div class="bb-tv-speed-slider-track" />
+      <div class="bb-tv-speed-slider-fill" :style="{ width: `${sliderPercent * 480}px` }" />
+      <div class="bb-tv-speed-slider-knob" :style="{ left: `${sliderPercent * 480 - 12}px` }" />
+    </section>
+    <p class="bb-tv-speed-min">0.5×</p>
+    <p class="bb-tv-speed-max">3.0×</p>
+
+    <section class="bb-tv-speed-presets" data-testid="speed-picker-presets" role="listbox" aria-label="Playback speed presets">
+      <button
+        v-for="preset in speedPresets"
+        :key="preset.rate"
+        type="button"
+        class="bb-tv-speed-preset"
+        :class="{ 'bb-tv-speed-preset-active': preset.rate === selected }"
+        :style="{ top: `${preset.top}px`, left: `${preset.left}px`, width: `${preset.width}px` }"
+        data-focusable
+        :data-testid="`speed-picker-preset-${preset.rate}`"
+        role="option"
+        :aria-selected="preset.rate === selected ? 'true' : 'false'"
+        @click="selectRate(preset.rate)"
+      >
+        {{ preset.label }}
+      </button>
+    </section>
+
+    <footer class="bb-tv-speed-footer" data-testid="speed-picker-footer">
+      <button type="button" class="bb-tv-speed-reset" data-focusable data-testid="speed-picker-reset" @click="resetSpeed">Reset to 1.0×</button>
+      <button type="button" class="bb-tv-speed-done" data-focusable data-testid="speed-picker-done" @click="show = false">Done</button>
+    </footer>
+  </tv-modal-shell>
 </template>
 
 <script>
@@ -50,6 +65,8 @@ export default {
     show(newVal) {
       if (newVal) {
         this.currentPlaybackRate = this.selected
+      } else if (this.currentPlaybackRate !== this.selected) {
+        this.$emit('change', this.selected)
       }
     }
   },
@@ -71,7 +88,33 @@ export default {
       }
     },
     rates() {
-      return [0.5, 1, 1.2, 1.5, 1.7, 2, 3]
+      return [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3]
+    },
+    speedPresets() {
+      const positions = [
+        { left: 32, top: 16, width: 53 },
+        { left: 93, top: 16, width: 60 },
+        { left: 161, top: 16, width: 53 },
+        { left: 222, top: 16, width: 60 },
+        { left: 290, top: 16, width: 53 },
+        { left: 351, top: 16, width: 60 },
+        { left: 419, top: 16, width: 53 },
+        { left: 32, top: 48, width: 53 },
+        { left: 93, top: 48, width: 53 }
+      ]
+      return this.rates.map((rate, index) => ({
+        ...positions[index],
+        rate,
+        label: `${rate}×`
+      }))
+    },
+    speedLabel() {
+      return `${Number(this.selected || 1).toFixed(2)}×`
+    },
+    sliderPercent() {
+      const min = 0.5
+      const max = 1.5
+      return Math.max(0, Math.min(1, (Number(this.selected || 1) - min) / (max - min)))
     },
     canIncrement() {
       return this.playbackRate + 0.1 <= this.MAX_SPEED
@@ -91,12 +134,11 @@ export default {
       var newPlaybackRate = this.selected - 0.1
       this.selected = Number(newPlaybackRate.toFixed(1))
     },
-    modalInput(val) {
-      if (!val) {
-        if (this.currentPlaybackRate !== this.selected) {
-          this.$emit('change', this.selected)
-        }
-      }
+    selectRate(rate) {
+      this.selected = Number(rate)
+    },
+    resetSpeed() {
+      this.selected = 1
     },
     clickedOption(rate) {
       this.selected = Number(rate)
@@ -117,5 +159,222 @@ button.icon-num-btn:disabled::before {
 }
 button.icon-num-btn:disabled span {
   color: #777;
+}
+
+.bb-tv-speed-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 560px;
+  height: 80px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.bb-tv-speed-title {
+  position: absolute;
+  top: 23px;
+  left: 32px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 208px;
+  height: 34px;
+}
+
+.bb-tv-speed-title .material-symbols {
+  color: #1ad691;
+  font-size: 30px;
+  line-height: 34px;
+}
+
+.bb-tv-speed-title h2 {
+  margin: 0;
+  color: #ffffff;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 30px;
+}
+
+.bb-tv-speed-close {
+  position: absolute;
+  top: 17px;
+  left: 449px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 95px;
+  height: 46px;
+  border: 0;
+  border-radius: 8px;
+  background: #383838;
+  color: #ffffff;
+}
+
+.bb-tv-speed-current {
+  position: absolute;
+  top: 80px;
+  left: 0;
+  width: 560px;
+  height: 160px;
+  text-align: center;
+}
+
+.bb-tv-speed-value {
+  position: absolute;
+  top: 32px;
+  left: 193px;
+  width: 174px;
+  height: 91px;
+  margin: 0;
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 64px;
+  font-weight: 700;
+  line-height: 82px;
+}
+
+.bb-tv-speed-caption {
+  position: absolute;
+  top: 131px;
+  left: 239px;
+  width: 82px;
+  height: 18px;
+  margin: 0;
+  color: #a0a6ac;
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.bb-tv-speed-slider {
+  position: absolute;
+  top: 240px;
+  left: 0;
+  width: 480px;
+  height: 32px;
+}
+
+.bb-tv-speed-slider-track,
+.bb-tv-speed-slider-fill {
+  position: absolute;
+  top: 13px;
+  left: 0;
+  height: 6px;
+  border-radius: 999px;
+}
+
+.bb-tv-speed-slider-track {
+  width: 480px;
+  background: #242525;
+}
+
+.bb-tv-speed-slider-fill {
+  background: #1ad691;
+}
+
+.bb-tv-speed-slider-knob {
+  position: absolute;
+  top: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+}
+
+.bb-tv-speed-min,
+.bb-tv-speed-max {
+  position: absolute;
+  left: 0;
+  width: 40px;
+  height: 16px;
+  margin: 0;
+  color: #a0a6ac;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.bb-tv-speed-min {
+  top: 272px;
+}
+
+.bb-tv-speed-max {
+  top: 288px;
+}
+
+.bb-tv-speed-presets {
+  position: absolute;
+  top: 304px;
+  left: 0;
+  width: 560px;
+  height: 80px;
+}
+
+.bb-tv-speed-preset {
+  position: absolute;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: #383838;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 18px;
+}
+
+.bb-tv-speed-footer {
+  position: absolute;
+  top: 384px;
+  left: 0;
+  width: 560px;
+  height: 70px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.bb-tv-speed-reset {
+  position: absolute;
+  top: 14.5px;
+  left: 32px;
+  width: 146px;
+  height: 39px;
+  border: 0;
+  border-radius: 8px;
+  background: #383838;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.bb-tv-speed-done {
+  position: absolute;
+  top: 13px;
+  left: 433px;
+  width: 95px;
+  height: 42px;
+  border: 0;
+  border-radius: 8px;
+  background: #1ad691;
+  color: #232323;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.bb-tv-speed-close.webos-focused,
+.bb-tv-speed-close:focus,
+.bb-tv-speed-preset.webos-focused,
+.bb-tv-speed-preset:focus,
+.bb-tv-speed-reset.webos-focused,
+.bb-tv-speed-reset:focus,
+.bb-tv-speed-done.webos-focused,
+.bb-tv-speed-done:focus {
+  transform: none !important;
+  background: #1ad691;
+  color: #232323;
+  box-shadow: inset 0 0 0 2px #e6edf3;
+  outline: none;
+}
+
+.bb-tv-speed-preset-active {
+  background: #1ad691;
+  color: #232323;
 }
 </style>

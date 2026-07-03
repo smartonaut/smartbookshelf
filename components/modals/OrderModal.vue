@@ -1,5 +1,5 @@
 <template>
-  <modals-modal v-model="show" width="90%">
+  <modals-modal v-model="show" width="90%" initial-focus="[role='option']">
     <div class="w-full h-full bg-primary rounded-lg border border-fg/20">
       <ul class="w-full rounded-lg text-base max-h-[70vh] overflow-y-auto overscroll-contain" role="listbox" aria-labelledby="listbox-label">
         <template v-for="item in items">

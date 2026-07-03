@@ -1,7 +1,32 @@
 <template>
-  <div class="w-full h-full">
-    <div class="px-4 py-6">
-      <ui-text-input ref="input" v-model="search" @input="updateSearch" borderless :placeholder="$strings.ButtonSearch" bg="white bg-opacity-10" rounded="md" prepend-icon="search" text-size="base" clearable class="w-full text-lg" />
+  <div class="w-full h-full bb-tv-search-page">
+    <div class="bb-tv-search-bar">
+      <tv-text-input-control
+        v-if="isTvPlatform"
+        ref="tvSearchControl"
+        data-testid="search-input-control"
+        :value="search || ''"
+        :placeholder="$strings.ButtonSearch"
+        :aria-label="$strings.ButtonSearch"
+        prepend-icon="search"
+        clearable
+        @edit="openKeyboard"
+        @clear="clearSearch"
+      />
+      <ui-text-input
+        v-else
+        ref="input"
+        v-model="search"
+        @input="updateSearch"
+        borderless
+        :placeholder="$strings.ButtonSearch"
+        bg="white bg-opacity-10"
+        rounded="md"
+        prepend-icon="search"
+        text-size="base"
+        clearable
+        class="w-full text-lg"
+      />
     </div>
     <div class="w-full overflow-x-hidden overflow-y-auto search-content px-4" @click.stop>
       <div v-show="isFetching" class="w-full py-8 flex justify-center">
@@ -73,6 +98,7 @@
         </div>
       </template>
     </div>
+    <tv-on-screen-keyboard v-if="keyboardOpen" field-label="Search" :value="search || ''" @input="updateKeyboardValue" @confirm="finishKeyboardEditing" @close="finishKeyboardEditing" />
   </div>
 </template>
 
@@ -90,10 +116,15 @@ export default {
       seriesResults: [],
       authorResults: [],
       narratorResults: [],
-      tagResults: []
+      tagResults: [],
+      keyboardOpen: false
     }
   },
   computed: {
+    isTvPlatform() {
+      if (['webos', 'tizen'].includes(this.$platform)) return true
+      return ['webos', 'tizen'].includes(document.documentElement.dataset.platform)
+    },
     currentLibraryId() {
       return this.$store.state.libraries.currentLibraryId
     },
@@ -148,6 +179,30 @@ export default {
         this.runSearch(val)
       }, 500)
     },
+    openKeyboard() {
+      if (!this.isTvPlatform) {
+        this.setFocus()
+        return
+      }
+      this.keyboardOpen = true
+    },
+    updateKeyboardValue(value) {
+      this.search = value
+      this.updateSearch(value)
+    },
+    finishKeyboardEditing() {
+      this.keyboardOpen = false
+      this.$nextTick(this.focusSearchControl)
+    },
+    clearSearch() {
+      this.search = ''
+      this.runSearch('')
+      this.$nextTick(this.focusSearchControl)
+    },
+    focusSearchControl() {
+      if (!this.isTvPlatform) return
+      this.$refs.tvSearchControl?.focus?.()
+    },
     setFocus() {
       setTimeout(() => {
         if (this.$refs.input) {
@@ -160,16 +215,26 @@ export default {
     if (this.$store.state.globals.lastSearch) {
       this.search = this.$store.state.globals.lastSearch
       this.runSearch(this.search)
+      this.$nextTick(this.focusSearchControl)
     } else {
-      this.$nextTick(this.setFocus())
+      this.$nextTick(() => {
+        if (this.isTvPlatform) this.focusSearchControl()
+        else this.setFocus()
+      })
     }
   }
 }
 </script>
 
 <style>
+.bb-tv-search-bar {
+  width: calc(100% - 96px);
+  height: 60px;
+  margin: 46px 48px 30px;
+}
+
 .search-content {
-  height: calc(100% - 108px);
-  max-height: calc(100% - 108px);
+  height: calc(100% - 136px);
+  max-height: calc(100% - 136px);
 }
 </style>

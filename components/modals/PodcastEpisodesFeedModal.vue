@@ -1,5 +1,5 @@
 <template>
-  <modals-modal v-model="show" width="100%" height="100%" max-width="100%">
+  <modals-modal v-model="show" width="100%" height="100%" max-width="100%" initial-focus="[role='option'], button:not([disabled])">
     <template #outer>
       <div class="absolute top-8 left-4 z-40">
         <p class="text-white text-2xl truncate">Feed Episodes</p>
@@ -7,8 +7,8 @@
     </template>
     <div class="w-full h-full overflow-hidden absolute top-0 left-0 flex items-center justify-center" @click="show = false">
       <div class="feed-content w-full overflow-x-hidden overflow-y-auto bg-bg rounded-lg border border-white border-opacity-20" @click.stop.prevent>
-        <template v-for="(episode, index) in episodes">
-          <div :key="index" class="relative" :class="itemEpisodeMap[episode.enclosure.url] ? 'bg-primary bg-opacity-40' : selectedEpisodes[String(index)] ? 'bg-success bg-opacity-10' : index % 2 == 0 ? 'bg-primary bg-opacity-25' : 'bg-primary bg-opacity-5'" @click="selectEpisode(episode, index)">
+        <template v-for="(episode, index) in modalEpisodes">
+          <div :key="index" class="relative cursor-pointer" :class="itemEpisodeMap[episode.enclosure.url] ? 'bg-primary bg-opacity-40' : selectedEpisodes[String(index)] ? 'bg-success bg-opacity-10' : index % 2 == 0 ? 'bg-primary bg-opacity-25' : 'bg-primary bg-opacity-5'" role="option" data-focusable :data-testid="`podcast-feed-episode-${index}`" @click="selectEpisode(episode, index)">
             <div class="absolute top-0 left-0 h-full flex items-center p-2">
               <span v-if="itemEpisodeMap[episode.enclosure.url]" class="material-symbols text-success text-xl">download_done</span>
               <ui-checkbox v-else v-model="selectedEpisodes[String(index)]" small checkbox-bg="primary" border-color="gray-600" />
@@ -45,7 +45,8 @@ export default {
   data() {
     return {
       processing: false,
-      selectedEpisodes: {}
+      selectedEpisodes: {},
+      modalEpisodes: []
     }
   },
   watch: {
@@ -85,7 +86,7 @@ export default {
   },
   methods: {
     downloadEpisodes() {
-      const episodesToDownload = this.episodesSelected.map((episodeIndex) => this.episodes[Number(episodeIndex)])
+      const episodesToDownload = this.episodesSelected.map((episodeIndex) => this.modalEpisodes[Number(episodeIndex)])
 
       const payloadSize = JSON.stringify(episodesToDownload).length
       const sizeInMb = payloadSize / 1024 / 1024
@@ -117,9 +118,9 @@ export default {
       this.selectedEpisodes[String(index)] = !this.selectedEpisodes[String(index)]
     },
     init() {
-      this.episodes.sort((a, b) => (a.publishedAt < b.publishedAt ? 1 : -1))
-      for (let i = 0; i < this.episodes.length; i++) {
-        // this.selectedEpisodes[String(i)] = false
+      this.modalEpisodes = [...this.episodes].sort((a, b) => (a.publishedAt < b.publishedAt ? 1 : -1))
+      this.selectedEpisodes = {}
+      for (let i = 0; i < this.modalEpisodes.length; i++) {
         this.$set(this.selectedEpisodes, String(i), false)
       }
     }

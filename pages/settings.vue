@@ -1,126 +1,110 @@
 <template>
-  <div class="w-full h-full px-4 py-4 overflow-y-auto">
-    <div class="flex gap-6">
+  <div class="bb-tv-settings-page">
+    <div class="bb-tv-settings-section">
+      <p class="bb-tv-settings-section-title">User Interface</p>
+      <div class="bb-tv-settings-list">
+        <tv-settings-row
+          role-name="switch"
+          :checked="enableBookshelfView"
+          selected
+          label="Use Bookshelf View"
+          data-testid="settings-bookshelf-view-row"
+          @click="toggleBookshelfView"
+        >
+          <span class="bb-tv-settings-switch" :class="{ 'bb-tv-settings-switch-on': enableBookshelfView }" aria-hidden="true">
+            <span class="bb-tv-settings-switch-knob" />
+          </span>
+        </tv-settings-row>
 
-      <!-- ── Left column: Display + Playback ───────────────────────────── -->
-      <div class="flex-1 min-w-0">
+        <tv-settings-row label="Language" data-testid="settings-language-row" @click="showLanguageOptions">
+          <span class="bb-tv-settings-select">
+            <span>{{ languageOption }}</span>
+            <span class="material-symbols" aria-hidden="true">expand_more</span>
+          </span>
+        </tv-settings-row>
 
-        <!-- Display settings -->
-        <p class="uppercase text-xs font-semibold text-fg-muted mb-1">{{ $strings.HeaderUserInterfaceSettings }}</p>
-        <div class="flex items-center py-2">
-          <div class="w-10 flex justify-center" data-focusable @click="toggleEnableAltView">
-            <ui-toggle-switch v-model="enableBookshelfView" @input="saveSettings" />
-          </div>
-          <p class="pl-4">{{ $strings.LabelUseBookshelfView }}</p>
-        </div>
-        <div class="py-2 flex items-center">
-          <p class="pr-4 w-36">{{ $strings.LabelLanguage }}</p>
-          <div data-focusable @click.stop="showLanguageOptions">
-            <ui-text-input :value="languageOption" readonly append-icon="expand_more" style="max-width: 200px" />
-          </div>
-        </div>
-        <div class="py-2 flex items-center">
-          <p class="pr-4 w-36">{{ $strings.LabelTheme }}</p>
-          <div data-focusable @click.stop="showThemeOptions">
-            <ui-text-input :value="themeOption" readonly append-icon="expand_more" style="max-width: 200px" />
-          </div>
-        </div>
-        <div class="py-2 flex items-center">
-          <p class="pr-4 w-36">Zoom Level</p>
-          <div data-focusable @click.stop="showZoomOptions">
-            <ui-text-input :value="zoomLevelOption" readonly append-icon="expand_more" style="max-width: 200px" />
-          </div>
-        </div>
-
-        <!-- Playback settings -->
-        <p class="uppercase text-xs font-semibold text-fg-muted mb-1 mt-6">{{ $strings.HeaderPlaybackSettings }}</p>
-        <div class="py-2 flex items-center">
-          <p class="pr-4 w-36">{{ $strings.LabelJumpBackwardsTime }}</p>
-          <div data-focusable @click.stop="showJumpBackwardsOptions">
-            <ui-text-input :value="jumpBackwardsOption" readonly append-icon="expand_more" style="width: 145px; max-width: 145px" />
-          </div>
-        </div>
-        <div class="py-2 flex items-center">
-          <p class="pr-4 w-36">{{ $strings.LabelJumpForwardsTime }}</p>
-          <div data-focusable @click.stop="showJumpForwardOptions">
-            <ui-text-input :value="jumpForwardOption" readonly append-icon="expand_more" style="width: 145px; max-width: 145px" />
-          </div>
-        </div>
-        <div class="flex items-center py-2">
-          <div class="w-10 flex justify-center" data-focusable @click="toggleDisableAutoRewind">
-            <ui-toggle-switch v-model="settings.disableAutoRewind" @input="saveSettings" />
-          </div>
-          <p class="pl-4">{{ $strings.LabelDisableAutoRewind }}</p>
-        </div>
-        <div v-if="!isiOS" class="flex items-center py-2">
-          <div class="w-10 flex justify-center" data-focusable @click="toggleEnableMp3IndexSeeking">
-            <ui-toggle-switch v-model="settings.enableMp3IndexSeeking" @input="saveSettings" />
-          </div>
-          <p class="pl-4">{{ $strings.LabelEnableMp3IndexSeeking }}</p>
-          <span class="material-symbols text-xl ml-2" data-focusable @click.stop="showConfirmMp3IndexSeeking">info</span>
-        </div>
-        <div class="flex items-center py-2">
-          <div class="w-10 flex justify-center" data-focusable @click="toggleAllowSeekingOnMediaControls">
-            <ui-toggle-switch v-model="settings.allowSeekingOnMediaControls" @input="saveSettings" />
-          </div>
-          <p class="pl-4">{{ $strings.LabelAllowSeekingOnMediaControls }}</p>
-        </div>
-
+        <tv-settings-row label="Theme" data-testid="settings-theme-row" @click="showThemeOptions">
+          <span class="bb-tv-settings-select bb-tv-settings-select-compact">
+            <span>{{ themeOption }}</span>
+            <span class="material-symbols" aria-hidden="true">expand_more</span>
+          </span>
+        </tv-settings-row>
       </div>
+    </div>
 
-      <!-- ── Right column: Sleep Timer ─────────────────────────────────── -->
-      <div class="flex-1 min-w-0">
+    <div class="bb-tv-settings-section">
+      <p class="bb-tv-settings-section-title">Playback</p>
+      <div class="bb-tv-settings-list">
+        <tv-settings-row label="Jump Backwards Time" selected data-testid="settings-jump-back-row" @click="showJumpBackwardsOptions">
+          <span class="bb-tv-settings-select">
+            <span>{{ jumpBackwardsSettingsOption }}</span>
+            <span class="material-symbols" aria-hidden="true">expand_more</span>
+          </span>
+        </tv-settings-row>
 
-        <p class="uppercase text-xs font-semibold text-fg-muted mb-1">{{ $strings.HeaderSleepTimerSettings }}</p>
-        <div class="flex items-center py-2">
-          <div class="w-10 flex justify-center" data-focusable @click="toggleDisableSleepTimerFadeOut">
-            <ui-toggle-switch v-model="settings.disableSleepTimerFadeOut" @input="saveSettings" />
-          </div>
-          <p class="pl-4">{{ $strings.LabelDisableAudioFadeOut }}</p>
-          <span class="material-symbols text-xl ml-2" data-focusable @click.stop="showInfo('disableSleepTimerFadeOut')">info</span>
-        </div>
-        <div class="flex items-center py-2">
-          <div class="w-10 flex justify-center" data-focusable @click="toggleSleepTimerAlmostDoneChime">
-            <ui-toggle-switch v-model="settings.enableSleepTimerAlmostDoneChime" @input="saveSettings" />
-          </div>
-          <p class="pl-4">{{ $strings.LabelSleepTimerAlmostDoneChime }}</p>
-          <span class="material-symbols text-xl ml-2" data-focusable @click.stop="showInfo('enableSleepTimerAlmostDoneChime')">info</span>
-        </div>
-        <div class="flex items-center py-2">
-          <div class="w-10 flex justify-center" data-focusable @click="toggleAutoSleepTimer">
-            <ui-toggle-switch v-model="settings.autoSleepTimer" @input="saveSettings" />
-          </div>
-          <p class="pl-4">{{ $strings.LabelAutoSleepTimer }}</p>
-          <span class="material-symbols text-xl ml-2" data-focusable @click.stop="showInfo('autoSleepTimer')">info</span>
-        </div>
-        <div v-if="settings.autoSleepTimer" class="py-2 flex items-center">
-          <p class="pr-4 w-36">{{ $strings.LabelStartTime }}</p>
-          <ui-text-input type="time" v-model="settings.autoSleepTimerStartTime" style="width: 145px; max-width: 145px" @input="autoSleepTimerTimeUpdated" />
-        </div>
-        <div v-if="settings.autoSleepTimer" class="py-2 flex items-center">
-          <p class="pr-4 w-36">{{ $strings.LabelEndTime }}</p>
-          <ui-text-input type="time" v-model="settings.autoSleepTimerEndTime" style="width: 145px; max-width: 145px" @input="autoSleepTimerTimeUpdated" />
-        </div>
-        <div v-if="settings.autoSleepTimer" class="py-2 flex items-center">
-          <p class="pr-4 w-36">{{ $strings.LabelSleepTimer }}</p>
-          <div data-focusable @click.stop="showSleepTimerOptions">
-            <ui-text-input :value="sleepTimerLengthOption" readonly append-icon="expand_more" style="width: 145px; max-width: 145px" />
-          </div>
-        </div>
-        <div v-if="settings.autoSleepTimer" class="flex items-center py-2">
-          <div class="w-10 flex justify-center" data-focusable @click="toggleAutoSleepTimerAutoRewind">
-            <ui-toggle-switch v-model="settings.autoSleepTimerAutoRewind" @input="saveSettings" />
-          </div>
-          <p class="pl-4">{{ $strings.LabelAutoSleepTimerAutoRewind }}</p>
-          <span class="material-symbols text-xl ml-2" data-focusable @click.stop="showInfo('autoSleepTimerAutoRewind')">info</span>
-        </div>
-        <div v-if="settings.autoSleepTimerAutoRewind" class="py-2 flex items-center">
-          <p class="pr-4 w-36">{{ $strings.LabelAutoRewindTime }}</p>
-          <div data-focusable @click.stop="showAutoSleepTimerRewindOptions">
-            <ui-text-input :value="autoSleepTimerRewindLengthOption" readonly append-icon="expand_more" style="width: 145px; max-width: 145px" />
-          </div>
-        </div>
+        <tv-settings-row label="Jump Forwards Time" data-testid="settings-jump-forward-row" @click="showJumpForwardOptions">
+          <span class="bb-tv-settings-select">
+            <span>{{ jumpForwardSettingsOption }}</span>
+            <span class="material-symbols" aria-hidden="true">expand_more</span>
+          </span>
+        </tv-settings-row>
 
+        <tv-settings-row
+          role-name="switch"
+          :checked="settings.disableAutoRewind"
+          :selected="settings.disableAutoRewind"
+          label="Disable Auto Rewind"
+          data-testid="settings-disable-auto-rewind-row"
+          @click="toggleDisableAutoRewind"
+        >
+          <span class="bb-tv-settings-switch" :class="{ 'bb-tv-settings-switch-on': settings.disableAutoRewind }" aria-hidden="true">
+            <span class="bb-tv-settings-switch-knob" />
+          </span>
+        </tv-settings-row>
+
+        <tv-settings-row
+          v-if="!isiOS"
+          role-name="switch"
+          :checked="settings.enableMp3IndexSeeking"
+          :selected="settings.enableMp3IndexSeeking"
+          label="Enable MP3 Index Seeking"
+          data-testid="settings-mp3-index-row"
+          @click="toggleEnableMp3IndexSeeking"
+        >
+          <span class="bb-tv-settings-switch" :class="{ 'bb-tv-settings-switch-on': settings.enableMp3IndexSeeking }" aria-hidden="true">
+            <span class="bb-tv-settings-switch-knob" />
+          </span>
+        </tv-settings-row>
+
+        <tv-settings-row
+          role-name="switch"
+          :checked="settings.allowSeekingOnMediaControls"
+          label="Allow Seeking On Media Controls"
+          data-testid="settings-media-controls-seeking-row"
+          @click="toggleAllowSeekingOnMediaControls"
+        >
+          <span class="bb-tv-settings-switch" :class="{ 'bb-tv-settings-switch-on': settings.allowSeekingOnMediaControls }" aria-hidden="true">
+            <span class="bb-tv-settings-switch-knob" />
+          </span>
+        </tv-settings-row>
+      </div>
+    </div>
+
+    <div class="bb-tv-settings-section">
+      <p class="bb-tv-settings-section-title">Sleep Timer</p>
+      <div class="bb-tv-settings-list">
+        <tv-settings-row
+          role-name="switch"
+          :checked="enableShakeToResetSleepTimer"
+          selected
+          label="Enable Shake To Reset (only compatible with Magic Remote or touchpad)"
+          data-testid="settings-shake-to-reset-row"
+          @click="toggleShakeToResetSleepTimer"
+        >
+          <span class="bb-tv-settings-switch" :class="{ 'bb-tv-settings-switch-on': enableShakeToResetSleepTimer }" aria-hidden="true">
+            <span class="bb-tv-settings-switch-knob" />
+          </span>
+        </tv-settings-row>
       </div>
     </div>
 
@@ -230,6 +214,9 @@ export default {
         this.settings.enableAltView = !val
       }
     },
+    enableShakeToResetSleepTimer() {
+      return !this.settings.disableShakeToResetSleepTimer
+    },
     isiOS() {
       return this.$platform === 'ios'
     },
@@ -247,6 +234,12 @@ export default {
     },
     jumpBackwardsOption() {
       return this.getJumpLabel(this.settings.jumpBackwardsTime)
+    },
+    jumpForwardSettingsOption() {
+      return this.getSettingsJumpLabel(this.settings.jumpForwardTime)
+    },
+    jumpBackwardsSettingsOption() {
+      return this.getSettingsJumpLabel(this.settings.jumpBackwardsTime)
     },
     themeOptionItems() {
       return [
@@ -327,6 +320,11 @@ export default {
       this.moreMenuSetting = 'jumpBackwards'
       this.showMoreMenuDialog = true
     },
+    getSettingsJumpLabel(value) {
+      const seconds = Number(value)
+      if (!Number.isFinite(seconds)) return ''
+      return `${seconds} seconds`
+    },
     clickMenuAction(action) {
       this.showMoreMenuDialog = false
       if (this.moreMenuSetting === 'language') {
@@ -405,6 +403,14 @@ export default {
       this.settings.enableAltView = !this.settings.enableAltView
       this.saveSettings()
     },
+    toggleBookshelfView() {
+      this.enableBookshelfView = !this.enableBookshelfView
+      this.saveSettings()
+    },
+    toggleShakeToResetSleepTimer() {
+      this.settings.disableShakeToResetSleepTimer = !this.settings.disableShakeToResetSleepTimer
+      this.saveSettings()
+    },
     toggleAllowSeekingOnMediaControls() {
       this.settings.allowSeekingOnMediaControls = !this.settings.allowSeekingOnMediaControls
       this.saveSettings()
@@ -455,6 +461,23 @@ export default {
       this.$store.commit('setDeviceData', this.deviceData)
       this.setDeviceSettings()
       this.loading = false
+      this.$nextTick(() => {
+        window.setTimeout(() => this.focusInitialSettingsRow(), 0)
+      })
+    },
+    focusInitialSettingsRow() {
+      const platform = this.$platform || document.documentElement.dataset.platform
+      if (!['webos', 'tizen'].includes(platform)) return
+      if (this.$store.state.globals.isModalOpen) return
+
+      const active = document.activeElement
+      if (active && active !== document.body && this.$el.contains(active)) return
+
+      const row = this.$el.querySelector('[data-testid="settings-bookshelf-view-row"]')
+      if (!row) return
+
+      if (this.$tvRemote?.setFocus) this.$tvRemote.setFocus(row)
+      else row.focus({ preventScroll: true })
     }
   },
   mounted() {
@@ -462,3 +485,94 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.bb-tv-settings-page {
+  width: 100%;
+  height: 100%;
+  padding: 32px 64px;
+  overflow-y: auto;
+  background: #232323;
+  color: #e6edf3;
+}
+
+.bb-tv-settings-section + .bb-tv-settings-section {
+  margin-top: 28px;
+}
+
+.bb-tv-settings-section:nth-of-type(3) {
+  margin-top: 30px;
+}
+
+.bb-tv-settings-section-title {
+  margin: 0 0 12px;
+  color: #a0a6ac;
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.bb-tv-settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bb-tv-settings-select {
+  min-width: 100px;
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  border: 1px solid #4b5559;
+  border-radius: 6px;
+  background: #383838;
+  color: #e6edf3;
+  font-size: 15px;
+  line-height: 19px;
+}
+
+.bb-tv-settings-select-compact {
+  min-width: 84px;
+}
+
+.bb-tv-settings-select .material-symbols {
+  margin-left: 12px;
+  color: #a0a6ac;
+  font-size: 18px;
+}
+
+.bb-tv-settings-switch {
+  width: 56px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px;
+  border: 1px solid #4b5559;
+  border-radius: 16px;
+  background: #383838;
+  transition: background-color 160ms ease-out, border-color 160ms ease-out;
+}
+
+.bb-tv-settings-switch-on {
+  border-color: #1ad691;
+  background: #1ad691;
+}
+
+.bb-tv-settings-switch-knob {
+  width: 24px;
+  height: 24px;
+  display: block;
+  border-radius: 12px;
+  background: #e6edf3;
+  transform: translateX(0);
+  transition: transform 160ms ease-out;
+}
+
+.bb-tv-settings-switch-on .bb-tv-settings-switch-knob {
+  transform: translateX(24px);
+}
+</style>

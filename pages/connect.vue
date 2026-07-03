@@ -188,6 +188,17 @@
       <!-- Footer -->
       <p class="bb-connect-footer">v{{ $config.version }} · <a href="https://github.com/advplyr/audiobookshelf" target="_blank" rel="noopener">Follow on GitHub</a></p>
     </div>
+
+    <tv-on-screen-keyboard
+      v-if="keyboardField"
+      :field-label="keyboardFieldLabel"
+      :value="keyboardText"
+      :password="keyboardField === 'password'"
+      :suggestions="keyboardSuggestions"
+      @input="updateKeyboardValue"
+      @confirm="finishKeyboardEditing"
+      @close="cancelKeyboardEditing"
+    />
   </div>
 </template>
 
@@ -210,7 +221,27 @@ export default {
       errorMessage: '',
       savedServers: [],
       focusedServerId: null,
-      deviceData: null
+      deviceData: null,
+      keyboardField: null
+    }
+  },
+  computed: {
+    isTvPlatform() {
+      if (['webos', 'tizen'].includes(this.$platform)) return true
+      return ['webos', 'tizen'].includes(document.documentElement.dataset.platform)
+    },
+    keyboardFieldLabel() {
+      if (this.keyboardField === 'address') return 'Server Address'
+      if (this.keyboardField === 'username') return 'Username'
+      if (this.keyboardField === 'password') return 'Password'
+      return 'Text'
+    },
+    keyboardText() {
+      return this.keyboardField ? this[this.keyboardField] || '' : ''
+    },
+    keyboardSuggestions() {
+      if (this.keyboardField !== 'address') return []
+      return ['100', '101', '102', '192', '255']
     }
   },
   async mounted() {
@@ -275,6 +306,10 @@ export default {
       })
     },
     activateInput(field) {
+      if (this.isTvPlatform) {
+        this.openKeyboard(field)
+        return
+      }
       this.focusedField = field
       this.editingField = field
       this.$nextTick(() => {
@@ -299,6 +334,27 @@ export default {
       this.$nextTick(() => {
         if (this.$tvRemote && control) this.$tvRemote.setFocus(control)
       })
+    },
+    openKeyboard(field) {
+      this.focusedField = field
+      this.editingField = field
+      this.keyboardField = field
+    },
+    updateKeyboardValue(value) {
+      if (!this.keyboardField) return
+      this[this.keyboardField] = value
+    },
+    finishKeyboardEditing() {
+      const field = this.keyboardField
+      if (!field) return
+      this.keyboardField = null
+      this.finishEditing(field)
+    },
+    cancelKeyboardEditing() {
+      const field = this.keyboardField
+      if (!field) return
+      this.keyboardField = null
+      this.finishEditing(field)
     },
     async removeServer(server) {
       if (!server?.id) return
@@ -539,6 +595,7 @@ export default {
 .bb-connect-card--signin {
   top: 595px;
   height: 320px;
+  padding: 0 32px;
 }
 
 .bb-connect-eyebrow {
@@ -658,11 +715,36 @@ export default {
   gap: 0;
 }
 
+.bb-connect-card--signin .bb-connect-eyebrow {
+  position: absolute;
+  top: 28px;
+  left: 32px;
+}
+
+.bb-connect-card--signin form {
+  position: absolute;
+  top: 59px;
+  left: 32px;
+  width: 656px;
+  height: 237px;
+  display: block;
+}
+
 .bb-connect-field {
   display: flex;
   flex-direction: column;
   gap: 8px;
   margin-bottom: 14px;
+}
+
+.bb-connect-card--signin > form > .bb-connect-field {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 656px;
+  height: 82px;
+  gap: 16px;
+  margin: 0;
 }
 
 .bb-connect-label {
@@ -730,11 +812,34 @@ export default {
   margin-bottom: 0;
 }
 
+.bb-connect-card--signin .bb-connect-row {
+  position: absolute;
+  top: 98px;
+  left: 0;
+  width: 656px;
+  height: 80px;
+  margin: 0;
+}
+
+.bb-connect-card--signin .bb-connect-row .bb-connect-field {
+  gap: 14px;
+  margin: 0;
+}
+
 .bb-connect-form-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-top: 3px;
+}
+
+.bb-connect-card--signin .bb-connect-form-footer {
+  position: absolute;
+  top: 194px;
+  left: 0;
+  width: 656px;
+  height: 43px;
+  margin: 0;
 }
 
 .bb-connect-save-toggle {
@@ -754,6 +859,11 @@ export default {
   letter-spacing: 1px;
   cursor: pointer;
   outline: none;
+}
+
+.bb-connect-card--signin .bb-connect-save-toggle {
+  width: 181px;
+  height: 43px;
 }
 
 .bb-connect-save-toggle.webos-focused,
@@ -797,6 +907,10 @@ export default {
   outline: none;
 }
 
+.bb-connect-card--signin .bb-connect-signin-btn {
+  height: 43px;
+}
+
 .bb-connect-signin-btn.webos-focused,
 .bb-connect-signin-btn:focus {
   box-shadow: inset 0 0 0 2px #e6edf3 !important;
@@ -808,6 +922,10 @@ export default {
 }
 
 .bb-connect-status {
+  position: absolute;
+  top: 243px;
+  left: 0;
+  width: 656px;
   color: #a0a6ac;
   font-size: 13px;
   margin: 10px 0 0;
@@ -815,6 +933,10 @@ export default {
 }
 
 .bb-connect-error {
+  position: absolute;
+  top: 243px;
+  left: 0;
+  width: 656px;
   color: rgb(var(--color-error));
   font-size: 14px;
   margin: 8px 0 0;
@@ -823,10 +945,11 @@ export default {
 .bb-connect-footer {
   position: absolute;
   left: 120px;
-  top: 939px;
+  top: 940px;
   width: 720px;
   margin: 0;
   font-size: 12px;
+  line-height: 16px;
   color: rgb(var(--color-fg-muted));
   text-align: center;
 }

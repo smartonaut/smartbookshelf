@@ -37,5 +37,10 @@ module.exports = [
   { path: '/#/localMedia/folders/folder-1', name: 'Local Folder Detail', auth: false, local: true, minFocusable: 1 },
   { path: '/#/localMedia/item/local-book-1', name: 'Local Media Item', auth: false, local: true, minFocusable: 1 },
   { path: '/#/media/local-book-1/history?title=The%20Quiet%20Shelf', name: 'Media History', auth: false, local: true, minFocusable: 0 },
-  { path: '/#/logs', name: 'Logs', auth: false }
+  { path: '/#/logs', name: 'Logs', auth: false },
+  { path: '/', name: 'Root Redirect', auth: false, minFocusable: 1 },
+  { path: '/#/bookshelf/library?filter=authors.author-1', name: 'Library Filter Author', auth: true, minFocusable: 1 },
+  { path: '/#/bookshelf/library?filter=narrators.Jun%20Park', name: 'Library Filter Narrator', auth: true, minFocusable: 1 },
+  { path: '/#/bookshelf/library?filter=tags.Featured', name: 'Library Filter Tag', auth: true, minFocusable: 1 },
+  { path: '/#/bookshelf/library?filter=genres.Speculative%20Fiction', name: 'Library Filter Genre', auth: true, minFocusable: 1 }
 ]

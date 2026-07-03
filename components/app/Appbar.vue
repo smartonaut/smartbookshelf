@@ -5,13 +5,17 @@
         <span class="material-symbols">arrow_back</span>
         <span>Back</span>
       </button>
+      <template v-if="showBack">
+        <span class="bb-tv-breadcrumb-divider" aria-hidden="true">›</span>
+        <span class="bb-tv-breadcrumb-title">{{ pageTitle }}</span>
+      </template>
       <div v-else class="bb-tv-brand-mark">
         <span class="bb-tv-brand-dot" aria-hidden="true" />
         <span>Bigbookshelf</span>
       </div>
     </div>
 
-    <div class="bb-tv-library-switcher" aria-label="Library media type">
+    <div v-if="showLibrarySwitcher" class="bb-tv-library-switcher" aria-label="Library media type">
       <button
         type="button"
         class="bb-tv-library-chip"
@@ -100,6 +104,10 @@ export default {
     isPodcastLibrary() {
       return this.$store.getters['libraries/getCurrentLibraryMediaType'] === 'podcast'
     },
+    showLibrarySwitcher() {
+      const routeName = this.$route.name || ''
+      return !!this.user && routeName.startsWith('bookshelf')
+    },
     pageTitle() {
       const routeName = this.$route.name || ''
       if (routeName === 'bookshelf') return 'Home'
@@ -115,6 +123,12 @@ export default {
       if (routeName === 'account') return this.$strings.HeaderAccount || 'Account'
       if (routeName === 'logs') return this.$strings.ButtonLogs || 'Logs'
       if (routeName === 'connect') return this.$strings.ButtonConnectToServer || 'Connect'
+      if (routeName.startsWith('item-id-episode')) return 'Episode Detail'
+      if (routeName.startsWith('item-id')) return 'Book Detail'
+      if (routeName.startsWith('collection-id')) return this.$strings.ButtonCollections || 'Collection'
+      if (routeName.startsWith('playlist-id')) return this.$strings.ButtonPlaylists || 'Playlist'
+      if (routeName.startsWith('localMedia')) return 'Local Media'
+      if (routeName.startsWith('media-id-history')) return 'Media History'
       return 'Bigbookshelf'
     },
     sectionLabel() {
@@ -177,7 +191,8 @@ export default {
 }
 
 .bb-tv-brand {
-  width: 252px;
+  width: auto;
+  max-width: 620px;
   min-width: 0;
   display: flex;
   align-items: center;
@@ -275,7 +290,7 @@ export default {
 }
 
 .bb-tv-topbar-actions > * + * {
-  margin-left: 16px;
+  margin-left: 12px;
 }
 
 .bb-tv-library-pill,
@@ -327,22 +342,42 @@ export default {
 .bb-tv-icon-btn-primary {
   color: #111315;
   background: #1ad691;
-  width: 54px;
+  width: 50px;
 }
 
 .bb-tv-back-btn {
   padding: 0 18px 0 14px;
   color: #111315;
   background: #1ad691;
-  font-size: 16px;
+  font-size: 13px;
+  line-height: 16px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 1px;
   text-transform: uppercase;
 }
 
 .bb-tv-back-btn .material-symbols {
-  font-size: 24px;
+  font-size: 18px;
   margin-right: 8px;
+}
+
+.bb-tv-breadcrumb-divider {
+  margin-left: 16px;
+  color: #a0a6ac;
+  font-size: 20px;
+  line-height: 25px;
+}
+
+.bb-tv-breadcrumb-title {
+  min-width: 0;
+  margin-left: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #e6edf3;
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 600;
 }
 
 .bb-tv-library-chip:focus,

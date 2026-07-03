@@ -167,11 +167,26 @@ input, textarea {
 /* Appbar: larger icons and library label text on TV */
 html[data-platform='webos'] #appbar .material-symbols,
 html[data-platform='tizen'] #appbar .material-symbols {
-  font-size: 2rem;
+  font-size: 22px;
 }
 html[data-platform='webos'] #appbar p,
 html[data-platform='tizen'] #appbar p {
   font-size: 1rem;
+}
+
+html[data-platform='webos'] #appbar .bb-tv-back-btn,
+html[data-platform='tizen'] #appbar .bb-tv-back-btn {
+  width: 92px;
+}
+
+html[data-platform='webos'] #appbar .bb-tv-back-btn .material-symbols,
+html[data-platform='tizen'] #appbar .bb-tv-back-btn .material-symbols {
+  font-size: 18px;
+}
+
+html[data-platform='webos'] #appbar .bb-tv-library-chip .material-symbols,
+html[data-platform='tizen'] #appbar .bb-tv-library-chip .material-symbols {
+  font-size: 20px;
 }
 
 /* Book cards on TV: increase title / author text size */
@@ -207,6 +222,322 @@ html[data-platform='tizen'] a.webos-focused {
   transform: scale(1.04);
   transition: transform 0.12s ease-out, box-shadow 0.12s ease-out;
   z-index: 45;
+}
+
+html[data-platform='webos'] .bb-tv-book-card:focus,
+html[data-platform='webos'] .bb-tv-book-card.webos-focused,
+html[data-platform='tizen'] .bb-tv-book-card:focus,
+html[data-platform='tizen'] .bb-tv-book-card.webos-focused {
+  box-shadow: 0 0 0 4px #1ad691, 0 0 0 10px rgba(26, 214, 145, 0.22), 0 16px 36px rgba(0, 0, 0, 0.48);
+  transform: scale(1.05);
+  transition: transform 200ms ease-out, box-shadow 200ms ease-out, filter 200ms ease-out;
+}
+
+html[data-platform='webos'] .bb-tv-book-card:active,
+html[data-platform='tizen'] .bb-tv-book-card:active {
+  filter: brightness(0.94);
+  box-shadow: 0 0 0 4px #1ad691, 0 0 0 10px rgba(26, 214, 145, 0.3), 0 20px 44px rgba(26, 214, 145, 0.22);
+}
+
+html[data-platform='webos'] .bb-settings-toggle-slot,
+html[data-platform='tizen'] .bb-settings-toggle-slot {
+  width: 80px;
+  min-width: 80px;
+}
+
+html[data-platform='webos'] .bb-toggle-switch,
+html[data-platform='tizen'] .bb-toggle-switch {
+  position: relative;
+  width: 64px;
+  min-width: 64px;
+  height: 32px;
+  min-height: 32px;
+  border: 1px solid #59666a;
+  border-radius: 9999px;
+  background: #383b3c;
+  transform: none;
+  transition: background-color 200ms ease-out, border-color 200ms ease-out, box-shadow 200ms ease-out;
+}
+
+html[data-platform='webos'] .bb-toggle-switch-on,
+html[data-platform='tizen'] .bb-toggle-switch-on {
+  border-color: #1ad691;
+  background: #1ad691;
+}
+
+html[data-platform='webos'] .bb-toggle-switch-disabled,
+html[data-platform='tizen'] .bb-toggle-switch-disabled {
+  opacity: 0.62;
+}
+
+html[data-platform='webos'] .bb-toggle-knob,
+html[data-platform='tizen'] .bb-toggle-knob {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  background: #e9f0f1;
+  transform: translateX(0) !important;
+  transition: transform 200ms ease-out;
+}
+
+html[data-platform='webos'] .bb-toggle-switch-on .bb-toggle-knob,
+html[data-platform='tizen'] .bb-toggle-switch-on .bb-toggle-knob {
+  transform: translateX(32px) !important;
+}
+
+html[data-platform='webos'] .bb-toggle-switch:focus,
+html[data-platform='webos'] .bb-toggle-switch.webos-focused,
+html[data-platform='tizen'] .bb-toggle-switch:focus,
+html[data-platform='tizen'] .bb-toggle-switch.webos-focused {
+  box-shadow: 0 0 0 3px #1ad691, 0 0 0 8px rgba(26, 214, 145, 0.28);
+  transform: none !important;
+}
+
+html[data-platform='webos'] .bb-toggle-loading,
+html[data-platform='tizen'] .bb-toggle-loading {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  margin: 0;
+  font-size: 20px;
+  color: #e9f0f1;
+  animation: bb-toggle-spin 900ms linear infinite;
+}
+
+html[data-platform='webos'] .bb-dropdown-option:focus,
+html[data-platform='webos'] .bb-dropdown-option.webos-focused,
+html[data-platform='tizen'] .bb-dropdown-option:focus,
+html[data-platform='tizen'] .bb-dropdown-option.webos-focused {
+  box-shadow: inset 0 0 0 2px #1ad691;
+  transform: none !important;
+}
+
+html[data-platform='webos'] .bb-dropdown-trigger:focus,
+html[data-platform='webos'] .bb-dropdown-trigger.webos-focused,
+html[data-platform='tizen'] .bb-dropdown-trigger:focus,
+html[data-platform='tizen'] .bb-dropdown-trigger.webos-focused {
+  border-color: #59666a;
+  background: #383b3c;
+  transform: none !important;
+}
+
+html[data-platform='webos'] .bb-tv-button,
+html[data-platform='tizen'] .bb-tv-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  outline: none;
+  transform: none;
+  transition: background-color 160ms ease-out, border-color 160ms ease-out, box-shadow 160ms ease-out, color 160ms ease-out;
+}
+
+html[data-platform='webos'] .bb-tv-button:not(.bb-confirm-button):not(.bb-tv-add-cancel):not(.bb-tv-add-primary),
+html[data-platform='tizen'] .bb-tv-button:not(.bb-confirm-button):not(.bb-tv-add-cancel):not(.bb-tv-add-primary) {
+  gap: 10px;
+  min-width: 132px;
+  min-height: 56px;
+  padding: 0 42px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+html[data-platform='webos'] .bb-tv-button-label,
+html[data-platform='tizen'] .bb-tv-button-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+html[data-platform='webos'] .bb-tv-button-icon,
+html[data-platform='tizen'] .bb-tv-button-icon {
+  font-size: 18px;
+  line-height: 1;
+}
+
+html[data-platform='webos'] .bb-tv-button-primary:not(.bb-tv-add-primary),
+html[data-platform='tizen'] .bb-tv-button-primary:not(.bb-tv-add-primary) {
+  border: 0;
+  background: #22d992;
+  color: #06130f;
+}
+
+html[data-platform='webos'] .bb-tv-button-secondary:not(.bb-confirm-button-secondary):not(.bb-tv-add-cancel),
+html[data-platform='tizen'] .bb-tv-button-secondary:not(.bb-confirm-button-secondary):not(.bb-tv-add-cancel) {
+  border: 1px solid #59666a;
+  background: #383838;
+  color: #f3f4f4;
+}
+
+html[data-platform='webos'] .bb-tv-button-danger:not(.bb-confirm-button-danger),
+html[data-platform='tizen'] .bb-tv-button-danger:not(.bb-confirm-button-danger) {
+  border: 0;
+  background: #dc3b45;
+  color: #ffffff;
+}
+
+html[data-platform='webos'] .bb-tv-button-disabled,
+html[data-platform='webos'] .bb-tv-button:disabled,
+html[data-platform='tizen'] .bb-tv-button-disabled,
+html[data-platform='tizen'] .bb-tv-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+html[data-platform='webos'] .bb-tv-button:focus,
+html[data-platform='webos'] .bb-tv-button.webos-focused,
+html[data-platform='tizen'] .bb-tv-button:focus,
+html[data-platform='tizen'] .bb-tv-button.webos-focused {
+  box-shadow: 0 0 0 3px #1ad691, 0 0 0 8px rgba(26, 214, 145, 0.24);
+  transform: none !important;
+}
+
+html[data-platform='webos'] .bb-tv-button-primary:focus,
+html[data-platform='webos'] .bb-tv-button-primary.webos-focused,
+html[data-platform='tizen'] .bb-tv-button-primary:focus,
+html[data-platform='tizen'] .bb-tv-button-primary.webos-focused {
+  background: #1ad691;
+}
+
+html[data-platform='webos'] .bb-tv-button-loading .bb-tv-button-icon,
+html[data-platform='tizen'] .bb-tv-button-loading .bb-tv-button-icon {
+  animation: bb-toggle-spin 900ms linear infinite;
+}
+
+html[data-platform='webos'] .bb-tv-list-row,
+html[data-platform='tizen'] .bb-tv-list-row {
+  outline: none;
+  transform: none;
+  transition: background-color 160ms ease-out, border-color 160ms ease-out, box-shadow 160ms ease-out;
+}
+
+html[data-platform='webos'] .bb-tv-list-row:not(.bb-tv-add-playlist-row),
+html[data-platform='tizen'] .bb-tv-list-row:not(.bb-tv-add-playlist-row) {
+  width: 100%;
+  min-height: 64px;
+  padding: 0 18px;
+  border: 1px solid #59666a;
+  border-radius: 8px;
+  background: #383838;
+  color: #f3f4f4;
+  text-align: left;
+}
+
+html[data-platform='webos'] .bb-tv-list-row-selected:not(.bb-tv-add-playlist-row),
+html[data-platform='tizen'] .bb-tv-list-row-selected:not(.bb-tv-add-playlist-row) {
+  border-color: #1ad691;
+}
+
+html[data-platform='webos'] .bb-tv-list-row:focus,
+html[data-platform='webos'] .bb-tv-list-row.webos-focused,
+html[data-platform='tizen'] .bb-tv-list-row:focus,
+html[data-platform='tizen'] .bb-tv-list-row.webos-focused {
+  box-shadow: inset 0 0 0 2px #1ad691, 0 0 0 3px rgba(26, 214, 145, 0.18);
+  transform: none !important;
+}
+
+html[data-platform='webos'] .bb-tv-stats-session-row.bb-tv-list-row,
+html[data-platform='tizen'] .bb-tv-stats-session-row.bb-tv-list-row {
+  display: flex;
+  height: 51px;
+  min-height: 51px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px;
+  border-color: transparent;
+  background: transparent;
+}
+
+html[data-platform='webos'] .bb-tv-stats-session-row.bb-tv-list-row:focus,
+html[data-platform='webos'] .bb-tv-stats-session-row.bb-tv-list-row.webos-focused,
+html[data-platform='tizen'] .bb-tv-stats-session-row.bb-tv-list-row:focus,
+html[data-platform='tizen'] .bb-tv-stats-session-row.bb-tv-list-row.webos-focused {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+html[data-platform='webos'] .bb-tv-settings-row:focus,
+html[data-platform='webos'] .bb-tv-settings-row.webos-focused,
+html[data-platform='tizen'] .bb-tv-settings-row:focus,
+html[data-platform='tizen'] .bb-tv-settings-row.webos-focused {
+  box-shadow: inset 0 0 0 1px #1ad691, 0 0 0 3px rgba(26, 214, 145, 0.18);
+  transform: none !important;
+}
+
+html[data-platform='webos'] .Vue-Toastification__container.bottom-center,
+html[data-platform='tizen'] .Vue-Toastification__container.bottom-center {
+  bottom: 56px;
+  left: 50%;
+  width: 560px;
+  margin-left: -280px;
+  padding: 0;
+}
+
+html[data-platform='webos'] .Vue-Toastification__toast.bb-tv-toast,
+html[data-platform='tizen'] .Vue-Toastification__toast.bb-tv-toast {
+  min-height: 64px;
+  margin: 0 0 12px;
+  padding: 14px 46px 14px 18px;
+  border: 2px solid #59666a;
+  border-radius: 8px;
+  background: #383838;
+  color: #f3f4f4;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.42);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
+}
+
+html[data-platform='webos'] .Vue-Toastification__toast--success.bb-tv-toast,
+html[data-platform='tizen'] .Vue-Toastification__toast--success.bb-tv-toast {
+  border-color: #1ad691;
+}
+
+html[data-platform='webos'] .Vue-Toastification__toast--info.bb-tv-toast,
+html[data-platform='tizen'] .Vue-Toastification__toast--info.bb-tv-toast {
+  border-color: #53a8ff;
+}
+
+html[data-platform='webos'] .Vue-Toastification__toast--error.bb-tv-toast,
+html[data-platform='tizen'] .Vue-Toastification__toast--error.bb-tv-toast {
+  border-color: #dc3b45;
+}
+
+html[data-platform='webos'] .Vue-Toastification__toast-body.bb-tv-toast-body,
+html[data-platform='tizen'] .Vue-Toastification__toast-body.bb-tv-toast-body {
+  align-self: center;
+}
+
+html[data-platform='webos'] .Vue-Toastification__icon,
+html[data-platform='tizen'] .Vue-Toastification__icon {
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  margin: 0 12px 0 0;
+}
+
+html[data-platform='webos'] .Vue-Toastification__close-button,
+html[data-platform='tizen'] .Vue-Toastification__close-button {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  color: rgba(255, 255, 255, 0.74);
+  opacity: 1;
+}
+
+@keyframes bb-toggle-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

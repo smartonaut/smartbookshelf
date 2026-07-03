@@ -50,13 +50,14 @@ export default {
       return this.entityHeight + 40
     },
     bookWidth() {
-      var coverSize = this.$platform === 'webos' ? 200 : 100
+      var coverSize = this.isTvPlatform ? 200 : 100
+      if (this.isTvPlatform) return coverSize
       if (this.isCoverSquareAspectRatio) return coverSize * 1.6
       return coverSize
     },
     bookHeight() {
+      if (this.isTvPlatform) return this.isCoverSquareAspectRatio ? 200 : 300
       if (this.isCoverSquareAspectRatio) return this.bookWidth
-      if (this.$platform === 'webos' || this.$platform === 'tizen') return 300
       return this.bookWidth * 1.6
     },
     entityHeight() {
@@ -71,6 +72,9 @@ export default {
     },
     bookCoverAspectRatio() {
       return this.$store.getters['libraries/getBookCoverAspectRatio']
+    },
+    isTvPlatform() {
+      return this.$platform === 'webos' || this.$platform === 'tizen'
     },
     altViewEnabled() {
       return this.$store.getters['getAltViewEnabled']

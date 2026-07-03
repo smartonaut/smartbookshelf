@@ -2,13 +2,13 @@
   <div ref="wrapper" class="modal modal-bg w-full h-full max-h-screen fixed top-0 left-0 bg-primary bg-opacity-75 flex items-center justify-center z-50 opacity-0">
     <div class="absolute top-0 left-0 w-full h-40 bg-gradient-to-b from-black to-transparent opacity-90 pointer-events-none" />
 
-    <div class="absolute z-40 top-11 right-4 h-10 w-10 flex items-center justify-center cursor-pointer text-white hover:text-gray-300" data-focusable @click="show = false">
-      <span class="material-symbols text-4xl">close</span>
-    </div>
     <slot name="outer" />
     <div ref="content" style="min-height: 200px" class="relative text-fg max-h-screen" :style="{ height: modalHeight, width: modalWidth, maxWidth: maxWidth }" v-click-outside="clickBg">
       <slot />
     </div>
+    <button type="button" class="absolute z-40 top-11 right-4 h-10 w-10 flex items-center justify-center cursor-pointer text-white hover:text-gray-300 bg-transparent border-0 p-0" data-focusable aria-label="Close modal" @click="show = false">
+      <span class="material-symbols text-4xl">close</span>
+    </button>
   </div>
 </template>
 
@@ -32,6 +32,10 @@ export default {
     maxWidth: {
       type: String,
       default: '90%'
+    },
+    initialFocus: {
+      type: String,
+      default: ''
     }
   },
   data() {
@@ -83,6 +87,7 @@ export default {
       setTimeout(() => {
         this.content.style.transform = 'scale(1)'
       }, 10)
+      setTimeout(() => this.focusInitialElement(), 180)
       document.documentElement.classList.add('modal-open')
     },
     setHide() {
@@ -95,6 +100,26 @@ export default {
     closeModalEvt() {
       console.log('Close modal event')
       this.show = false
+    },
+    focusInitialElement(attempt = 0) {
+      if (!this.initialFocus || !this.el?.parentNode) return
+      const target = this.el.querySelector(this.initialFocus)
+      if (!target) {
+        if (attempt < 8) setTimeout(() => this.focusInitialElement(attempt + 1), 32)
+        return
+      }
+      if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1')
+      if (this.$tvRemote?.setFocus) {
+        this.$tvRemote.setFocus(target)
+      }
+      try {
+        target.focus({ preventScroll: true })
+      } catch (e) {
+        target.focus()
+      }
+      if (document.activeElement !== target && attempt < 8) {
+        setTimeout(() => this.focusInitialElement(attempt + 1), 32)
+      }
     }
   },
   mounted() {

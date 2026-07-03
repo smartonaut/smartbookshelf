@@ -1,5 +1,5 @@
 <template>
-  <div ref="card" tabindex="0" :id="`book-card-${index}`" :style="{ minWidth: width + 'px', maxWidth: width + 'px', height: height + 'px' }" class="rounded-sm z-10 bg-primary cursor-pointer box-shadow-book" @click="clickCard">
+  <div ref="card" tabindex="0" :id="`book-card-${index}`" :style="{ minWidth: width + 'px', maxWidth: width + 'px', height: height + 'px' }" class="bb-tv-book-card rounded-sm z-10 bg-primary cursor-pointer box-shadow-book" @click="clickCard">
     <!-- When cover image does not fill -->
     <div v-show="showCoverBg" class="absolute top-0 left-0 w-full h-full overflow-hidden rounded-sm bg-primary">
       <div class="absolute cover-bg" ref="coverBg" />
@@ -194,8 +194,8 @@ export default {
       return this.store.state.processingBatch
     },
     booksInSeries() {
-      // Only added to audiobook object when collapseSeries is enabled
-      return this._libraryItem.booksInSeries
+      // Only added to item objects when collapseSeries is enabled.
+      return this._libraryItem.booksInSeries || this.collapsedSeries?.numBooks || 0
     },
     hasCover() {
       return !!this.media.coverPath
@@ -244,10 +244,6 @@ export default {
     collapsedSeries() {
       // Only added to item object when collapseSeries is enabled
       return this._libraryItem.collapsedSeries
-    },
-    booksInSeries() {
-      // Only added to item object when collapseSeries is enabled
-      return this.collapsedSeries?.numBooks || 0
     },
     seriesSequenceList() {
       return this.collapsedSeries?.seriesSequenceList || null

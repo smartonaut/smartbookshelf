@@ -1,55 +1,49 @@
 <template>
-  <modals-modal v-model="show" :width="200" height="100%">
-    <template #outer>
-      <div class="absolute top-8 left-4 z-40">
-        <p class="text-white text-2xl truncate">{{ $strings.HeaderSleepTimer }}</p>
-      </div>
-    </template>
+  <tv-modal-shell v-model="show" aria-label="Sleep Timer" panel-test-id="sleep-timer-modal" :left="600" :top="250" :width="720" :height="580">
+    <header class="bb-tv-sleep-header" data-testid="sleep-timer-header">
+      <span class="material-symbols bb-tv-sleep-icon" aria-hidden="true">bedtime</span>
+      <h2>{{ $strings.HeaderSleepTimer }}</h2>
+    </header>
 
-    <div class="w-full h-full overflow-hidden absolute top-0 left-0 flex items-center justify-center" @click="show = false">
-      <div class="w-full overflow-x-hidden overflow-y-auto bg-primary rounded-lg border border-border" style="max-height: 75%" @click.stop>
-        <div v-if="manualTimerModal" class="p-4">
-          <div class="flex mb-4" @click="manualTimerModal = false">
-            <span class="material-symbols text-3xl">arrow_back</span>
-          </div>
-          <div class="flex my-2 justify-between">
-            <ui-btn @click="decreaseManualTimeout" class="w-9 h-9" :padding-x="0" small style="max-width: 36px"><span class="material-symbols text-lg">remove</span></ui-btn>
-            <p class="text-2xl font-mono text-center">{{ manualTimeoutMin }} min</p>
-            <ui-btn @click="increaseManualTimeout" class="w-9 h-9" :padding-x="0" small style="max-width: 36px"><span class="material-symbols text-lg">add</span></ui-btn>
-          </div>
-          <ui-btn @click="clickedOption(manualTimeoutMin)" class="w-full">{{ $strings.ButtonSetTimer }}</ui-btn>
+    <section class="bb-tv-sleep-body" data-testid="sleep-timer-body">
+      <template v-if="manualTimerModal">
+        <button type="button" class="bb-tv-sleep-back" data-focusable @click="manualTimerModal = false">
+          <span class="material-symbols" aria-hidden="true">arrow_back</span>
+          <span>{{ $strings.ButtonBack }}</span>
+        </button>
+        <div class="bb-tv-sleep-stepper" data-testid="sleep-timer-manual-stepper">
+          <button type="button" data-focusable @click="decreaseManualTimeout"><span class="material-symbols">remove</span></button>
+          <p>{{ manualTimeoutMin }} min</p>
+          <button type="button" data-focusable @click="increaseManualTimeout"><span class="material-symbols">add</span></button>
         </div>
-        <ul v-else-if="!sleepTimerRunning" class="h-full w-full" role="listbox" aria-labelledby="listbox-label">
-          <template v-for="timeout in timeouts">
-            <li :key="timeout" class="text-fg select-none relative py-4" role="option" @click="clickedOption(timeout)">
-              <div class="flex items-center justify-center">
-                <span class="font-normal block truncate text-lg">{{ timeout }} min</span>
-              </div>
-            </li>
-          </template>
-          <li v-if="currentEndOfChapterTime" class="text-fg select-none relative py-4" role="option" @click="clickedChapterOption(timeout)">
-            <div class="flex items-center justify-center">
-              <span class="font-normal block truncate text-lg text-center">{{ $strings.LabelEndOfChapter }}</span>
-            </div>
-          </li>
-          <li class="text-fg select-none relative py-4" role="option" @click="manualTimerModal = true">
-            <div class="flex items-center justify-center">
-              <span class="font-normal block truncate text-lg text-center">{{ $strings.LabelCustomTime }}</span>
-            </div>
-          </li>
-        </ul>
-        <div v-else class="p-4">
-          <div class="flex my-2 justify-between">
-            <ui-btn @click="decreaseSleepTime" class="w-9 h-9" :padding-x="0" small style="max-width: 36px"><span class="material-symbols text-lg">remove</span></ui-btn>
-            <p class="text-2xl font-mono text-center">{{ timeRemainingPretty }}</p>
-            <ui-btn @click="increaseSleepTime" class="w-9 h-9" :padding-x="0" small style="max-width: 36px"><span class="material-symbols text-lg">add</span></ui-btn>
-          </div>
+        <button type="button" class="bb-tv-sleep-primary" data-focusable @click="clickedOption(manualTimeoutMin)">{{ $strings.ButtonSetTimer }}</button>
+      </template>
 
-          <ui-btn @click="cancelSleepTimer" class="w-full">{{ isAuto ? $strings.ButtonDisableAutoTimer : $strings.ButtonCancelTimer }}</ui-btn>
+      <template v-else-if="sleepTimerRunning">
+        <p class="bb-tv-sleep-eyebrow">TIMER REMAINING</p>
+        <div class="bb-tv-sleep-stepper bb-tv-sleep-running" data-testid="sleep-timer-running-stepper">
+          <button type="button" data-focusable @click="decreaseSleepTime"><span class="material-symbols">remove</span></button>
+          <p>{{ timeRemainingPretty }}</p>
+          <button type="button" data-focusable @click="increaseSleepTime"><span class="material-symbols">add</span></button>
         </div>
-      </div>
-    </div>
-  </modals-modal>
+        <button type="button" class="bb-tv-sleep-primary" data-focusable @click="cancelSleepTimer">{{ isAuto ? $strings.ButtonDisableAutoTimer : $strings.ButtonCancelTimer }}</button>
+      </template>
+
+      <template v-else>
+        <p class="bb-tv-sleep-eyebrow" data-testid="sleep-timer-eyebrow">STOP PLAYBACK AFTER</p>
+        <div class="bb-tv-sleep-options" role="listbox" aria-label="Sleep timer options">
+          <button v-for="timeout in timeouts" :key="timeout" type="button" class="bb-tv-sleep-option" data-focusable :data-testid="`sleep-timer-option-${timeout}`" role="option" @click="clickedOption(timeout)">
+            <span>{{ timeout }} min</span>
+          </button>
+        </div>
+      </template>
+    </section>
+
+    <footer class="bb-tv-sleep-footer" data-testid="sleep-timer-footer">
+      <p>Playback will pause when timer ends</p>
+      <button type="button" class="bb-tv-sleep-done" data-focusable data-testid="sleep-timer-done" @click="show = false">Done</button>
+    </footer>
+  </tv-modal-shell>
 </template>
 
 <script>
@@ -138,3 +132,206 @@ export default {
   mounted() {}
 }
 </script>
+
+<style>
+.bb-tv-sleep-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 720px;
+  height: 80px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.bb-tv-sleep-icon {
+  position: absolute;
+  top: 23px;
+  left: 32px;
+  width: 28px;
+  height: 34px;
+  color: #1ad691;
+  font-size: 28px;
+  line-height: 34px;
+}
+
+.bb-tv-sleep-header h2 {
+  position: absolute;
+  top: 25px;
+  right: 16px;
+  width: 127px;
+  height: 30px;
+  margin: 0;
+  color: #ffffff;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 30px;
+  text-align: right;
+}
+
+.bb-tv-sleep-body {
+  position: absolute;
+  top: 80px;
+  left: 0;
+  width: 720px;
+  height: 420px;
+}
+
+.bb-tv-sleep-eyebrow {
+  position: absolute;
+  top: 8px;
+  left: 24px;
+  width: 158px;
+  height: 15px;
+  margin: 0;
+  color: #a0a6ac;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 15px;
+  letter-spacing: 0;
+}
+
+.bb-tv-sleep-options {
+  position: absolute;
+  top: 27px;
+  left: 24px;
+  width: 672px;
+}
+
+.bb-tv-sleep-option {
+  display: flex;
+  align-items: center;
+  width: 672px;
+  height: 48px;
+  margin: 0 0 4px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 22px;
+  text-align: left;
+}
+
+.bb-tv-sleep-back {
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 180px;
+  height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.bb-tv-sleep-stepper {
+  position: absolute;
+  top: 128px;
+  left: 166px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 388px;
+  height: 72px;
+}
+
+.bb-tv-sleep-running {
+  top: 96px;
+}
+
+.bb-tv-sleep-stepper button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border: 0;
+  border-radius: 8px;
+  background: #383838;
+  color: #ffffff;
+}
+
+.bb-tv-sleep-stepper p {
+  width: 220px;
+  margin: 0;
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 40px;
+  text-align: center;
+}
+
+.bb-tv-sleep-primary {
+  position: absolute;
+  top: 236px;
+  left: 176px;
+  width: 368px;
+  height: 52px;
+  border: 0;
+  border-radius: 8px;
+  background: #1ad691;
+  color: #232323;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.bb-tv-sleep-footer {
+  position: absolute;
+  top: 500px;
+  left: 0;
+  width: 720px;
+  height: 80px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.bb-tv-sleep-footer p {
+  position: absolute;
+  top: 31px;
+  left: 32px;
+  width: 200px;
+  height: 16px;
+  margin: 0;
+  color: #a0a6ac;
+  font-size: 13px;
+  line-height: 16px;
+}
+
+.bb-tv-sleep-done {
+  position: absolute;
+  top: 18px;
+  left: 541px;
+  width: 147px;
+  height: 42px;
+  border: 0;
+  border-radius: 8px;
+  background: #383838;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.bb-tv-sleep-option.webos-focused,
+.bb-tv-sleep-option:focus,
+.bb-tv-sleep-back.webos-focused,
+.bb-tv-sleep-back:focus,
+.bb-tv-sleep-primary.webos-focused,
+.bb-tv-sleep-primary:focus,
+.bb-tv-sleep-done.webos-focused,
+.bb-tv-sleep-done:focus,
+.bb-tv-sleep-stepper button.webos-focused,
+.bb-tv-sleep-stepper button:focus {
+  transform: none !important;
+  background: #1ad691;
+  color: #232323;
+  box-shadow: inset 0 0 0 2px #e6edf3;
+  outline: none;
+}
+</style>

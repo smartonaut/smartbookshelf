@@ -104,7 +104,12 @@ export default {
     bookCoverAspectRatio() {
       return this.$store.getters['libraries/getBookCoverAspectRatio']
     },
+    isTvPlatform() {
+      return this.$platform === 'webos' || this.$platform === 'tizen'
+    },
     bookWidth() {
+      if (this.isTvPlatform) return 200
+
       const availableWidth = window.innerWidth - 16
       let coverSize = 100
 
@@ -122,6 +127,9 @@ export default {
       return coverSize
     },
     bookHeight() {
+      if (this.isTvPlatform) {
+        return this.isCoverSquareAspectRatio || this.entityName === 'playlists' ? 200 : 300
+      }
       if (this.isCoverSquareAspectRatio || this.entityName === 'playlists') return this.bookWidth
       return this.bookWidth * 1.6
     },

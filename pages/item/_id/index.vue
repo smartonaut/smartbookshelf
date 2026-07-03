@@ -1,5 +1,6 @@
 <template>
-  <div v-if="!libraryItem" class="w-full h-full relative flex items-center justify-center bg-bg">
+  <item-book-detail-state v-if="showBookDetailState" :variant="bookDetailState" @retry="retryLoadServerLibraryItem" @go-home="$router.push('/bookshelf')" @search="$router.push('/search')" />
+  <div v-else-if="!libraryItem" class="w-full h-full relative flex items-center justify-center bg-bg">
     <ui-loading-indicator />
   </div>
   <div v-else id="item-page" class="w-full h-full overflow-y-auto overflow-x-hidden relative bg-bg">
@@ -62,7 +63,7 @@
             <ui-btn v-if="showDownload" :color="downloadItem ? 'warning' : 'primary'" class="flex items-center justify-center mx-1" :padding-x="2" @click="downloadClick">
               <span class="material-symbols text-2xl" :class="downloadItem || startingDownload ? 'animate-pulse' : ''">{{ downloadItem || startingDownload ? 'downloading' : 'download' }}</span>
             </ui-btn>
-            <ui-btn color="primary" class="flex items-center justify-center mx-1" :padding-x="2" @click="moreButtonPress">
+            <ui-btn color="primary" class="flex items-center justify-center mx-1" :padding-x="2" data-testid="item-more-button" aria-label="More options" @click="moreButtonPress">
               <span class="material-symbols text-2xl">more_vert</span>
             </ui-btn>
           </div>
@@ -221,11 +222,25 @@ export default {
       descriptionClamped: false,
       showFullDescription: false,
       episodeStartingPlayback: null,
-      startingDownload: false
+      startingDownload: false,
+      itemLoadState: null
     }
   },
   mixins: [cellularPermissionHelpers],
   computed: {
+    isTvPlatform() {
+      if (this.$platform === 'webos' || this.$platform === 'tizen') return true
+      if (!process.client) return false
+      return ['webos', 'tizen'].includes(document.documentElement.dataset.platform)
+    },
+    bookDetailState() {
+      if (this.itemLoadState === 'empty' || this.itemLoadState === 'error') return this.itemLoadState
+      if (this.isTvPlatform && this.libraryItem && (this.libraryItem.isMissing || this.libraryItem.isInvalid)) return 'error'
+      return null
+    },
+    showBookDetailState() {
+      return this.isTvPlatform && !!this.bookDetailState
+    },
     isIos() {
       return this.$platform === 'ios'
     },
@@ -728,6 +743,12 @@ export default {
         this.rssFeed = null
       }
     },
+    getBookDetailFailureState(error, libraryItem) {
+      if (!error && (!libraryItem || !libraryItem.id)) return 'empty'
+      const message = String(error?.message || error || '')
+      if (/404|not found|removed/i.test(message)) return 'empty'
+      return 'error'
+    },
     async setLibrary() {
       if (!this.libraryItem.libraryId) return
       await this.$store.dispatch('libraries/fetch', this.libraryItem.libraryId)
@@ -759,31 +780,54 @@ export default {
     },
     async loadServerLibraryItem() {
       console.log(`Fetching library item "${this.libraryItemId}" from server`)
+      this.itemLoadState = 'loading'
+      let loadError = null
       const libraryItem = await this.$nativeHttp.get(`/api/items/${this.libraryItemId}?expanded=1&include=rssfeed`, { connectTimeout: 5000 }).catch((error) => {
         console.error('Failed', error)
+        loadError = error
         return null
       })
 
-      if (libraryItem) {
+      if (libraryItem?.id) {
         const localLibraryItem = await this.$db.getLocalLibraryItemByLId(this.libraryItemId)
         if (localLibraryItem) {
           console.log('Library item has local library item also', localLibraryItem.id)
           libraryItem.localLibraryItem = localLibraryItem
         }
         this.libraryItem = libraryItem
+        this.itemLoadState = null
+        return true
       } else if (this.$route.query.localLibraryItemId) {
         // Failed to get server library item but is local library item so redirect
-        return this.$router.replace(`/item/${this.$route.query.localLibraryItemId}?noredirect=1`)
+        this.itemLoadState = null
+        this.$router.replace(`/item/${this.$route.query.localLibraryItemId}?noredirect=1`)
+        return false
+      } else if (this.isTvPlatform) {
+        this.libraryItem = null
+        this.itemLoadState = this.getBookDetailFailureState(loadError, libraryItem)
+        return false
       } else {
+        this.itemLoadState = null
         this.$toast.error('Failed to get library item from server')
-        return this.$router.replace('/bookshelf')
+        this.$router.replace('/bookshelf')
+        return false
       }
+    },
+    async retryLoadServerLibraryItem() {
+      if (this.libraryItemId.startsWith('local')) {
+        this.$router.push('/bookshelf')
+        return
+      }
+      const loaded = await this.loadServerLibraryItem()
+      if (loaded && !this.showBookDetailState) this.init()
     }
   },
   async mounted() {
     if (!this.libraryItem) {
-      await this.loadServerLibraryItem()
+      const loaded = await this.loadServerLibraryItem()
+      if (!loaded) return
     }
+    if (this.showBookDetailState) return
     this.init()
   },
   beforeDestroy() {

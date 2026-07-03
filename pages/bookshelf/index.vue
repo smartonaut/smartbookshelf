@@ -15,7 +15,9 @@
       </template>
     </div>
 
-    <div v-if="!shelves.length && !isLoading" class="absolute top-0 left-0 w-full h-full flex items-center justify-center">
+    <bookshelf-home-state v-if="showTvHomeState" :variant="tvHomeState" />
+
+    <div v-else-if="!shelves.length && !isLoading" class="absolute top-0 left-0 w-full h-full flex items-center justify-center">
       <div>
         <p class="mb-4 text-center" :class="$platform === 'webos' ? 'text-2xl' : 'text-xl'">
           {{ $strings.MessageBookshelfEmpty }}
@@ -48,7 +50,8 @@ export default {
       lastServerFetchLibraryId: null,
       lastLocalFetch: 0,
       localLibraryItems: [],
-      isLoading: false
+      isLoading: false,
+      fetchError: false
     }
   },
   watch: {
@@ -92,6 +95,9 @@ export default {
     isIos() {
       return this.$platform === 'ios'
     },
+    isTvPlatform() {
+      return this.$platform === 'webos' || this.$platform === 'tizen'
+    },
     currentLibraryName() {
       return this.$store.getters['libraries/getCurrentLibraryName']
     },
@@ -112,6 +118,16 @@ export default {
     },
     attemptingConnection() {
       return this.$store.state.attemptingConnection
+    },
+    tvHomeState() {
+      if (this.isLoading) return 'loading'
+      if (this.fetchError) return 'error'
+      return 'empty'
+    },
+    showTvHomeState() {
+      if (!this.isTvPlatform || this.attemptingConnection || this.shelves.length) return false
+      if (this.isLoading || this.fetchError) return true
+      return !!this.user
     }
   },
   methods: {
@@ -233,6 +249,7 @@ export default {
         }
       }
 
+      this.fetchError = false
       this.isLoading = true
 
       // Set local library items first
@@ -245,13 +262,14 @@ export default {
       if (isConnectedToServerWithInternet) {
         const categories = await this.$nativeHttp.get(`/api/libraries/${this.currentLibraryId}/personalized?minified=1&include=rssfeed,numEpisodesIncomplete`, { connectTimeout: 10000 }).catch((error) => {
           console.error('[categories] Failed to fetch categories', error)
-          return []
+          return null
         })
-        if (!categories.length) {
-          // Failed to load categories so use local shelves
+
+        if (categories === null) {
           console.warn(`[categories] Failed to get server categories so using local categories`)
           this.lastServerFetch = 0
           this.lastLocalFetch = Date.now()
+          this.fetchError = !this.shelves.length
           this.isLoading = false
           this.emitTotalEntities()
           console.log('[categories] Local shelves set from failure', this.shelves.length, this.lastLocalFetch)

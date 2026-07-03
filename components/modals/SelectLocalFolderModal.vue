@@ -1,5 +1,5 @@
 <template>
-  <modals-modal v-model="show" :width="300" height="100%">
+  <modals-modal v-model="show" :width="300" height="100%" initial-focus="[role='option']">
     <template #outer>
       <div class="absolute top-10 left-4 z-40" style="max-width: 80%">
         <p class="text-white text-lg truncate">{{ $strings.HeaderSelectDownloadLocation }}</p>
@@ -10,7 +10,7 @@
       <div ref="container" class="w-full overflow-x-hidden overflow-y-auto bg-primary rounded-lg border border-fg/20" style="max-height: 75%" @click.stop>
         <ul class="h-full w-full" role="listbox" aria-labelledby="listbox-label">
           <template v-for="folder in localFolders">
-            <li :key="folder.id" :id="`folder-${folder.id}`" class="text-fg select-none relative py-5" role="option" @click="clickedOption(folder)">
+            <li :key="folder.id" :id="`folder-${folder.id}`" class="text-fg select-none relative py-5 cursor-pointer" role="option" data-focusable :data-testid="`local-folder-option-${folder.id}`" @click="clickedOption(folder)">
               <div class="relative flex items-center pl-3" style="padding-right: 4.5rem">
                 <span class="material-symbols text-xl mr-2 text-fg text-opacity-80">folder</span>
                 <p class="font-normal block truncate text-sm text-fg text-opacity-80">{{ folder.name }}</p>

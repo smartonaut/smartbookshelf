@@ -30,9 +30,17 @@
       <p class="bb-tv-toolbar-count">{{ toolbarCountLabel }}</p>
     </div>
 
+    <modals-sort-filter-sheet
+      v-if="isTvPlatform"
+      v-model="showSortFilterMenu"
+      :order-by.sync="settings.mobileOrderBy"
+      :descending.sync="settings.mobileOrderDesc"
+      :filter-by.sync="settings.mobileFilterBy"
+      @change="saveSettings"
+    />
     <modals-order-modal v-model="showSortModal" :order-by.sync="settings.mobileOrderBy" :descending.sync="settings.mobileOrderDesc" @change="updateOrder" />
     <modals-filter-modal v-model="showFilterModal" :filter-by.sync="settings.mobileFilterBy" @change="updateFilter" />
-    <modals-dialog v-model="showSortFilterMenu" :items="sortFilterMenuItems" @action="clickSortFilterAction" />
+    <modals-dialog v-if="!isTvPlatform" v-model="showSortFilterMenu" :items="sortFilterMenuItems" @action="clickSortFilterAction" />
     <modals-dialog v-model="showMoreMenuDialog" :items="menuItems" @action="clickMenuAction" />
   </div>
 </template>
@@ -64,6 +72,11 @@ export default {
     },
     isBookLibrary() {
       return this.currentLibraryMediaType === 'book'
+    },
+    isTvPlatform() {
+      if (['webos', 'tizen'].includes(this.$platform)) return true
+      if (typeof document === 'undefined') return false
+      return ['webos', 'tizen'].includes(document.documentElement.dataset.platform)
     },
     hasFilters() {
       const filter = this.$store.getters['user/getUserSetting']('mobileFilterBy')
@@ -98,7 +111,7 @@ export default {
     sortLabel() {
       if (!this.settings.mobileOrderBy) return 'Recently Added'
       if (this.settings.mobileOrderBy === 'addedAt') return 'Recently Added'
-      if (this.settings.mobileOrderBy === 'media.metadata.title') return 'Title'
+      if (this.settings.mobileOrderBy === 'media.metadata.title') return this.settings.mobileOrderDesc ? 'Title (Z-A)' : 'Title (A-Z)'
       if (this.settings.mobileOrderBy === 'media.metadata.authorNameLF') return 'Author'
       if (this.settings.mobileOrderBy === 'media.duration') return 'Duration'
       return 'Custom'

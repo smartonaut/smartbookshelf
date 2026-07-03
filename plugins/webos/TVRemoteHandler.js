@@ -8,6 +8,7 @@ class TVRemoteHandler {
     // Key-hold tracking (event.repeat not reliable on webOS 3 / Chromium 38)
     this._heldKeys = new Set()
     this._upHoldTimer = null
+    this._initialFocusTimer = null
     this._tizenKeysRegistered = false
   }
 
@@ -64,6 +65,10 @@ class TVRemoteHandler {
     document.removeEventListener('keydown', this._keydownHandler)
     document.removeEventListener('keyup', this._keyupHandler)
     document.removeEventListener('focusin', this._focusinHandler)
+    if (this._initialFocusTimer) {
+      clearTimeout(this._initialFocusTimer)
+      this._initialFocusTimer = null
+    }
     this.handlers.clear()
   }
 
@@ -127,12 +132,14 @@ class TVRemoteHandler {
       case 'Left':
       case 37:
         event.preventDefault()
+        if (this._cycleCollapsedDropdown(-1)) break
         this.navigateFocus('left')
         break
       case 'ArrowRight':
       case 'Right':
       case 39:
         event.preventDefault()
+        if (this._cycleCollapsedDropdown(1)) break
         this.navigateFocus('right')
         break
       case 'Enter':
@@ -240,26 +247,44 @@ class TVRemoteHandler {
   navigateFocus(direction) {
     const store = window.$nuxt?.$store
     const drawerOpen = store?.state.showSideDrawer
+    const current = this.getFocusedElement()
+    const modalRoot = this._getOpenModalRoot()
+    const playerRoot = this._getActivePlayerRoot()
 
     // The redesign uses a right-side navigation drawer. While expanded,
     // pressing Left exits the drawer and restores focus to the page content.
     if (drawerOpen && direction === 'left') {
       store.commit('setShowSideDrawer', false)
-      setTimeout(() => this.setInitialFocus(), 40)
+      this.scheduleInitialFocus({ delay: 40, attempts: 4, preferContent: true })
       return
     }
 
-    // Focus trap: while the drawer is open only navigate among drawer elements
-    const root = drawerOpen ? document.getElementById('side-drawer-panel') : null
+    // Focus trap: while a modal/drawer is open only navigate among its elements.
+    // While the fullscreen player is open, keep navigation inside the overlay.
+    // For the mini player, trap only after focus has intentionally entered it.
+    let root = modalRoot || (drawerOpen ? document.getElementById('side-drawer-panel') : null)
+    if (!root && playerRoot && (playerRoot.classList.contains('fullscreen') || (current && playerRoot.contains(current)))) {
+      root = playerRoot
+    }
 
-    const current = this.getFocusedElement()
     const onScreen = this.getFocusableElements(root)
+    if (modalRoot && current && !modalRoot.contains(current)) {
+      if (onScreen.length) this.setFocus(onScreen[0])
+      return
+    }
     if (drawerOpen && root && current && !root.contains(current)) {
       if (onScreen.length) this.setFocus(onScreen[0])
       return
     }
+    if (playerRoot && root === playerRoot && current && !playerRoot.contains(current)) {
+      const preferred = playerRoot.querySelector('#playerControls .play-btn') || onScreen[0]
+      if (preferred) this.setFocus(preferred)
+      return
+    }
     if (!current) {
-      if (onScreen.length) this.setFocus(onScreen[0])
+      const preferred = playerRoot && root === playerRoot ? playerRoot.querySelector('#playerControls .play-btn') : null
+      if (preferred) this.setFocus(preferred)
+      else if (onScreen.length) this.setFocus(onScreen[0])
       else if (drawerOpen) store.commit('setShowSideDrawer', false)
       return
     }
@@ -290,6 +315,14 @@ class TVRemoteHandler {
     if (best) this.setFocus(best)
     else if (direction === 'left' || direction === 'right') this.setFocus(current)
     else this._scrollInDirection(direction)
+  }
+
+  _cycleCollapsedDropdown(direction) {
+    const focused = this.getFocusedElement()
+    if (!focused?.classList?.contains('bb-dropdown-trigger')) return false
+    if (focused.getAttribute('aria-expanded') !== 'false') return false
+    focused.dispatchEvent(new CustomEvent('tv-dropdown-cycle', { detail: { direction }, bubbles: false }))
+    return true
   }
 
   // Spatial pick following TV conventions:
@@ -351,11 +384,12 @@ class TVRemoteHandler {
     let container = root || document
     // Auto-scope to an open modal overlay so D-pad can't escape to background content
     if (!root) {
-      const openModal = Array.from(document.querySelectorAll('.modal')).find((m) => {
-        const s = window.getComputedStyle(m)
-        return s.opacity !== '0' && s.display !== 'none' && s.visibility !== 'hidden'
-      })
+      const openModal = this._getOpenModalRoot()
       if (openModal) container = openModal
+      else {
+        const playerRoot = this._getActivePlayerRoot()
+        if (playerRoot?.classList.contains('fullscreen')) container = playerRoot
+      }
     }
     return Array.from(
       container.querySelectorAll(
@@ -393,6 +427,25 @@ class TVRemoteHandler {
     })
   }
 
+  _getOpenModalRoot() {
+    return Array.from(document.querySelectorAll('.bb-tv-modal-shell, .modal')).find((modal) => {
+      const style = window.getComputedStyle(modal)
+      if (style.opacity === '0' || style.display === 'none' || style.visibility === 'hidden') return false
+      const rect = modal.getBoundingClientRect()
+      return rect.width > 0 && rect.height > 0
+    }) || null
+  }
+
+  _getActivePlayerRoot() {
+    const root = document.getElementById('streamContainer')
+    if (!root) return null
+    const style = window.getComputedStyle(root)
+    if (style.display === 'none' || style.visibility === 'hidden') return null
+    const rect = root.getBoundingClientRect()
+    if (rect.width <= 0 || rect.height <= 0) return null
+    return root
+  }
+
   getFocusedElement() {
     const active = document.activeElement
     // document.activeElement defaults to <body> when nothing is focused, which
@@ -408,7 +461,7 @@ class TVRemoteHandler {
   }
 
   setFocus(el) {
-    if (!el) return
+    if (!el) return null
     // Plain <div>/<span> elements (e.g. [data-focusable]) are NOT natively
     // focusable, so el.focus() is a no-op and document.activeElement never
     // updates — breaking the spatial nav that reads activeElement. Give any
@@ -434,6 +487,7 @@ class TVRemoteHandler {
     })
 
     this.log('Focus set to:', el.tagName, el.textContent?.substring(0, 50))
+    return el
   }
 
   // Scroll every scrollable ancestor (and the window) the minimum needed so the
@@ -605,7 +659,74 @@ class TVRemoteHandler {
     return null
   }
 
+  scheduleInitialFocus({
+    delay = 0,
+    attempts = 6,
+    interval = 150,
+    preserveAppbar = false,
+    preferContent = false
+  } = {}) {
+    if (this._initialFocusTimer) {
+      clearTimeout(this._initialFocusTimer)
+      this._initialFocusTimer = null
+    }
+
+    let attempt = 0
+    const run = () => {
+      const appbar = document.getElementById('appbar')
+      const sidebar = document.getElementById('side-drawer-panel')
+      const focused = this.getFocusedElement()
+
+      if (attempt === 0 && preserveAppbar && focused && focused.isConnected && appbar && appbar.contains(focused)) {
+        this.setFocus(focused)
+        return
+      }
+
+      this.setInitialFocus()
+
+      const active = this.getFocusedElement()
+      const hasFocus = !!(active && active.isConnected)
+      const contentReady = !preferContent || this.getFocusableElements().some((el) => {
+        if (appbar && appbar.contains(el)) return false
+        if (sidebar && sidebar.contains(el)) return false
+        return true
+      })
+
+      if (hasFocus && contentReady) return
+
+      attempt += 1
+      if (attempt < attempts) {
+        this._initialFocusTimer = setTimeout(run, interval)
+      }
+    }
+
+    this._initialFocusTimer = setTimeout(run, delay)
+  }
+
   setInitialFocus() {
+    const modalRoot = this._getOpenModalRoot()
+    if (modalRoot) {
+      const focused = this.getFocusedElement()
+      if (focused && focused.isConnected && modalRoot.contains(focused)) {
+        return this.setFocus(focused)
+      }
+      const focusable = this.getFocusableElements(modalRoot)
+      if (focusable.length) return this.setFocus(focusable[0])
+      return null
+    }
+
+    const playerRoot = this._getActivePlayerRoot()
+    const focused = this.getFocusedElement()
+    if (playerRoot && focused && focused.isConnected && playerRoot.contains(focused)) {
+      return this.setFocus(focused)
+    }
+    if (playerRoot?.classList.contains('fullscreen')) {
+      const preferred = playerRoot.querySelector('#playerControls .play-btn')
+      if (preferred) {
+        return this.setFocus(preferred)
+      }
+    }
+
     const appbar = document.getElementById('appbar')
     const sidebar = document.getElementById('side-drawer-panel')
     const all = this.getFocusableElements()
@@ -617,11 +738,11 @@ class TVRemoteHandler {
       return true
     })
     const pool = content.length ? content : all
-    if (!pool.length) return
+    if (!pool.length) return null
     const topmost = pool.reduce((best, el) => {
       return el.getBoundingClientRect().top < best.getBoundingClientRect().top ? el : best
     })
-    this.setFocus(topmost)
+    return this.setFocus(topmost)
   }
 
   focusDrawer() {
@@ -650,28 +771,20 @@ export default ({ app }, inject) => {
       clearTimeout(tvRemote._upHoldTimer)
       tvRemote._upHoldTimer = null
     }
-    setTimeout(() => {
-      // If navigation was triggered from a main nav item (the appbar), keep
-      // focus on that item so movement stays relative — pressing a nav button
-      // shouldn't fling the selection into the middle of the new page.
-      const focused = tvRemote.getFocusedElement()
-      const appbar = document.getElementById('appbar')
-      if (focused && focused.isConnected && appbar && appbar.contains(focused)) {
-        tvRemote.setFocus(focused)
-        return
-      }
-      tvRemote.setInitialFocus()
-    }, 150)
+    // If navigation was triggered from a main nav item (the appbar), keep
+    // focus on that item so movement stays relative — pressing a nav button
+    // shouldn't fling the selection into the middle of the new page.
+    tvRemote.scheduleInitialFocus({ delay: 150, attempts: 8, preserveAppbar: true, preferContent: true })
   })
   // Also set initial focus on first app load
-  setTimeout(() => tvRemote.setInitialFocus(), 300)
+  tvRemote.scheduleInitialFocus({ delay: 300, attempts: 8, preferContent: true })
 
   // When any modal opens, move focus into it so D-pad works immediately
   // and Back can close it without an explicit escape sequence.
   app.store.watch(
     (state) => state.globals.isModalOpen,
     (isOpen) => {
-      if (isOpen) setTimeout(() => tvRemote.setInitialFocus(), 80)
+      if (isOpen) tvRemote.scheduleInitialFocus({ delay: 80, attempts: 4 })
     }
   )
 
@@ -680,14 +793,14 @@ export default ({ app }, inject) => {
   // a now-invisible position.
   app.store.watch(
     (_state, getters) => getters['getIsPlayerOpen'],
-    () => { setTimeout(() => tvRemote.setInitialFocus(), 100) }
+    () => { tvRemote.scheduleInitialFocus({ delay: 100, attempts: 4, preferContent: true }) }
   )
 
   app.store.watch(
     (state) => state.showSideDrawer,
     (isOpen) => {
       if (isOpen) setTimeout(() => tvRemote.focusDrawer(), 80)
-      else setTimeout(() => tvRemote.setInitialFocus(), 80)
+      else tvRemote.scheduleInitialFocus({ delay: 80, attempts: 4, preferContent: true })
     }
   )
 }

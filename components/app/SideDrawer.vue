@@ -1,5 +1,5 @@
 <template>
-  <div class="bb-tv-sidebar-root" :class="{ 'bb-tv-sidebar-root-open': show }">
+  <div class="bb-tv-sidebar-root" :class="{ 'bb-tv-sidebar-root-open': isOverlayActive }">
     <button v-show="show" type="button" class="bb-tv-sidebar-scrim" aria-label="Close navigation" @click="collapse" />
     <nav
       id="side-drawer-panel"
@@ -42,12 +42,34 @@
         <p class="bb-tv-sidebar-version">v{{ $config.version }}{{ serverVersion ? ` · Server v${serverVersion}` : '' }}</p>
       </div>
     </nav>
+
+    <modals-confirm-modal
+      v-model="showSignOutConfirm"
+      title="Sign Out?"
+      icon="logout"
+      :message="signOutMessage"
+      cancel-text="STAY SIGNED IN"
+      confirm-text="SIGN OUT"
+      :processing="signingOut"
+      @cancel="pendingAction = null"
+      @confirm="confirmSignOut"
+    />
   </div>
 </template>
 
 <script>
 export default {
+  data() {
+    return {
+      showSignOutConfirm: false,
+      signingOut: false,
+      pendingAction: null
+    }
+  },
   computed: {
+    isOverlayActive() {
+      return this.show || this.showSignOutConfirm
+    },
     show: {
       get() {
         return this.$store.state.showSideDrawer
@@ -61,6 +83,10 @@ export default {
     },
     serverVersion() {
       return this.$store.state.serverSettings?.version || this.serverConnectionConfig?.version || ''
+    },
+    signOutMessage() {
+      const serverName = this.serverConnectionConfig?.name || this.serverConnectionConfig?.address || 'your server'
+      return `You'll need to reconnect to ${serverName} to use Bigbookshelf again. Your local downloads will be kept.`
     },
     navItems() {
       const items = []
@@ -135,19 +161,49 @@ export default {
         await this.logout()
         this.$router.push('/connect')
       } else if (action === 'disconnect') {
-        await this.disconnect()
+        this.pendingAction = action
+        this.collapse()
+        setTimeout(() => {
+          if (this.pendingAction === action) this.showSignOutConfirm = true
+        }, 200)
+        return
       }
       this.collapse()
+    },
+    async confirmSignOut() {
+      if (this.pendingAction !== 'disconnect' || this.signingOut) return
+      this.signingOut = true
+      try {
+        await this.disconnect()
+        this.showSignOutConfirm = false
+        this.pendingAction = null
+      } finally {
+        this.signingOut = false
+      }
     },
     async logout() {
       await this.$store.dispatch('user/logout')
     },
+    async clearSavedSession() {
+      const config = this.serverConnectionConfig
+      if (!config?.id) return
+
+      await this.$db.clearRefreshToken(config.id).catch((error) => {
+        console.error('Failed to clear saved refresh token', error)
+      })
+      await this.$db.setServerConnectionConfig({
+        ...config,
+        token: null,
+        refreshToken: null
+      })
+    },
     async disconnect() {
       await this.$hapticsImpact()
+      await this.clearSavedSession()
       await this.logout()
 
-      if (this.$route.name !== 'bookshelf') {
-        this.$router.replace('/bookshelf')
+      if (this.$route.path !== '/connect') {
+        await this.$router.replace('/connect')
       }
 
       if (this.$store.getters['getIsPlayerOpen']) {
