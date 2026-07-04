@@ -1,6 +1,6 @@
 {
   "name": "bigbookshelf",
-  "version": "0.14.1",
+  "version": "0.14.2",
   "author": "KTheMan",
   "description": "Bigbookshelf (BBS) — Audiobookshelf client for Smart TVs (webOS, Tizen)",
   "main": "index.html",
