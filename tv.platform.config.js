@@ -42,6 +42,7 @@ function getWebOSManifest() {
     largeIcon: 'assets/largeIcon.png',
     uiRevision: 2,
     requiredMemory: 50,
+    handlesRelaunch: false,
     disableBackHistoryAPI: false,
     iconColor: '#1a1a1a'
   }
