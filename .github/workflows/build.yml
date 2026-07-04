@@ -99,6 +99,15 @@ jobs:
             bigbookshelf-webos.ipk
             bigbookshelf-tizen.wgt
           generate_release_notes: true
+
+      - name: Notify webos-apps-repo of new release
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          curl -sf -X POST \
+            -H "Authorization: token ${{ secrets.REPO_DISPATCH_TOKEN }}" \
+            -H "Accept: application/vnd.github.v3+json" \
+            https://api.github.com/repos/KTheMan/webos-apps-repo/dispatches \
+            -d '{"event_type":"update-bigbookshelf"}'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
