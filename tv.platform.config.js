@@ -38,22 +38,12 @@ function getWebOSManifest() {
     type: 'web',
     main: 'index.html',
     title: app.title,
-    appDescription: app.description,
     icon: 'assets/icon.png',
     largeIcon: 'assets/largeIcon.png',
     uiRevision: 2,
-    resolution: '1920x1080',
-    requiredPermissions: ['internet', 'audio'],
     requiredMemory: 50,
-    handlesRelaunch: false,
     disableBackHistoryAPI: false,
-    splashBackground: 'assets/splash.png',
-    transparent: false,
-    bgColor: '#1a1a1a',
-    iconColor: '#1a1a1a',
-    supportsAudioGuidance: false,
-    accessible: false,
-    inAppPurchase: false
+    iconColor: '#1a1a1a'
   }
 }
 
