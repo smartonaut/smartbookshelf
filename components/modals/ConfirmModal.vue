@@ -121,7 +121,9 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.7);
+  background: rgba(0, 0, 0, 0.54);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
   color: rgb(var(--color-fg));
   pointer-events: auto;
 }

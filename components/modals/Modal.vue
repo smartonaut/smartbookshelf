@@ -1,6 +1,6 @@
 <template>
-  <div ref="wrapper" class="modal modal-bg w-full h-full max-h-screen fixed top-0 left-0 bg-primary bg-opacity-75 flex items-center justify-center z-50 opacity-0">
-    <div class="absolute top-0 left-0 w-full h-40 bg-gradient-to-b from-black to-transparent opacity-90 pointer-events-none" />
+  <div ref="wrapper" class="modal modal-bg bb-modal-backdrop w-full h-full max-h-screen fixed top-0 left-0 flex items-center justify-center z-50 opacity-0">
+    <div class="bb-modal-backdrop-top" />
 
     <slot name="outer" />
     <div ref="content" style="min-height: 200px" class="relative text-fg max-h-screen" :style="{ height: modalHeight, width: modalWidth, maxWidth: maxWidth }" v-click-outside="clickBg">
@@ -144,3 +144,21 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.bb-modal-backdrop {
+  background: rgba(0, 0, 0, 0.54);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+
+.bb-modal-backdrop-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 160px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0));
+}
+</style>
