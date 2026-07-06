@@ -69,6 +69,7 @@ export default {
     this.content.style.transform = 'translateY(100vh)'
     this.content.style.transition = 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)'
     this.el.remove()
+    if (this.show) this.setShow()
   },
   beforeDestroy() {
     this.$eventBus.$off('close-modal', this.closeModalEvt)

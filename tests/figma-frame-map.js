@@ -13,9 +13,18 @@ const FIGMA_FRAMES = [
     name: 'Home - Bookshelf',
     kind: 'route',
     status: 'covered',
-    routeName: 'Bookshelf (library)'
+    routeName: 'Bookshelf (library)',
+    evidence: 'pages/bookshelf.vue, components/bookshelf/LazyBookshelf.vue, components/bookshelf/Shelf.vue, tests/screenshots.spec.js route visual crawl, tests/07-dpad-navigation.spec.js Bookshelf route focusability, screenshots/routes/02-bookshelf-library.png'
   },
-  { page: 'webOS - Core (v2)', nodeId: '42:1933', name: 'Book Detail', kind: 'route', status: 'covered', routeName: 'Book Detail' },
+  {
+    page: 'webOS - Core (v2)',
+    nodeId: '42:1933',
+    name: 'Book Detail',
+    kind: 'route',
+    status: 'covered',
+    routeName: 'Book Detail',
+    evidence: 'pages/item/_id/index.vue, components/item/BookDetailState.vue fallback coverage, tests/screenshots.spec.js route visual crawl, tests/07-dpad-navigation.spec.js Book Detail focusability plus item options/details modal coverage, screenshots/routes/13-book-detail.png'
+  },
   {
     page: 'webOS - Core (v2)',
     nodeId: '42:1999',
@@ -24,7 +33,15 @@ const FIGMA_FRAMES = [
     status: 'covered',
     evidence: 'components/app/AudioPlayer.vue, tests/screenshots.spec.js player fullscreen overlay, and tests/07-dpad-navigation.spec.js fullscreen transport coverage'
   },
-  { page: 'webOS - Core (v2)', nodeId: '46:2879', name: 'Settings', kind: 'route', status: 'covered', routeName: 'Settings' },
+  {
+    page: 'webOS - Core (v2)',
+    nodeId: '46:2879',
+    name: 'Settings',
+    kind: 'route',
+    status: 'covered',
+    routeName: 'Settings',
+    evidence: 'Figma Console PAT read for node 46:2879, exported reference E:\\Temp\\bigbookshelf-figma-refs\\settings-figma.png, pages/settings.vue reusable TV settings rows, tests/screenshots.spec.js Settings geometry, tests/07-dpad-navigation.spec.js Settings route focusability and settings modal coverage, screenshots/routes/16-settings.png'
+  },
   {
     page: 'webOS - Core (v2)',
     nodeId: '46:2953',
@@ -52,8 +69,24 @@ const FIGMA_FRAMES = [
     routeName: 'Downloads',
     evidence: 'pages/downloads.vue Figma downloaded-list layout, deterministic downloaded local-media fixtures, tests/screenshots.spec.js Downloads geometry, tests/07-dpad-navigation.spec.js Downloads TV navigation, and screenshots/routes/19-downloads.png'
   },
-  { page: 'webOS - Core (v2)', nodeId: '46:3297', name: 'Downloading', kind: 'route', status: 'covered', routeName: 'Downloading' },
-  { page: 'webOS - Core (v2)', nodeId: '46:3351', name: 'Account', kind: 'route', status: 'covered', routeName: 'Account' },
+  {
+    page: 'webOS - Core (v2)',
+    nodeId: '46:3297',
+    name: 'Downloading',
+    kind: 'route',
+    status: 'covered',
+    routeName: 'Downloading',
+    evidence: 'pages/downloading.vue Figma active-download layout, deterministic active download fixtures, tests/screenshots.spec.js Downloading geometry, tests/07-dpad-navigation.spec.js Downloading TV navigation, screenshots/21-downloading-active.png, and screenshots/routes/20-downloading.png'
+  },
+  {
+    page: 'webOS - Core (v2)',
+    nodeId: '46:3351',
+    name: 'Account',
+    kind: 'route',
+    status: 'covered',
+    routeName: 'Account',
+    evidence: 'pages/account.vue Figma dashboard layout, tests/screenshots.spec.js account geometry, tests/07-dpad-navigation.spec.js Account TV navigation, and screenshots/routes/18-account.png'
+  },
   {
     page: 'webOS - Core (v2)',
     nodeId: '46:3422',
@@ -63,7 +96,15 @@ const FIGMA_FRAMES = [
     routeName: 'Connect',
     evidence: 'pages/connect.vue saved-server/login frame, tests/01-connect.spec.js login behavior and saved-server D-pad coverage, tests/screenshots.spec.js connect saved-server geometry, tests/07-dpad-navigation.spec.js Connect saved-server TV navigation, and screenshots/05-connect-focused.png'
   },
-  { page: 'webOS - Core (v2)', nodeId: '46:3472', name: 'Search', kind: 'route', status: 'covered', routeName: 'Search' },
+  {
+    page: 'webOS - Core (v2)',
+    nodeId: '46:3472',
+    name: 'Search',
+    kind: 'route',
+    status: 'covered',
+    routeName: 'Search',
+    evidence: 'pages/search.vue Figma result-list layout, components/tv/TextInputControl.vue native TV input entry, tests/screenshots.spec.js search geometry, tests/07-dpad-navigation.spec.js Search native-input coverage, and screenshots/20-search-results.png'
+  },
   {
     page: 'webOS - Core (v2)',
     nodeId: '46:3528',
@@ -80,16 +121,96 @@ const FIGMA_FRAMES = [
     status: 'covered',
     evidence: 'components/app/AudioPlayer.vue, tests/screenshots.spec.js mini player overlay, and tests/07-dpad-navigation.spec.js mini transport coverage'
   },
-  { page: 'webOS - Core (v2)', nodeId: '46:3632', name: 'Authors', kind: 'route', status: 'covered', routeName: 'Authors' },
-  { page: 'webOS - Core (v2)', nodeId: '46:3738', name: 'Collection', kind: 'route', status: 'covered', routeName: 'Collection Detail' },
-  { page: 'webOS - Core (v2)', nodeId: '46:3785', name: 'Playlist', kind: 'route', status: 'covered', routeName: 'Playlist Detail' },
-  { page: 'webOS - Core (v2)', nodeId: '46:3860', name: 'Series', kind: 'route', status: 'covered', routeName: 'Series Detail' },
-  { page: 'webOS - Core (v2)', nodeId: '46:3926', name: 'Collections', kind: 'route', status: 'covered', routeName: 'Collections' },
-  { page: 'webOS - Core (v2)', nodeId: '46:3984', name: 'Playlists', kind: 'route', status: 'covered', routeName: 'Playlists' },
-  { page: 'webOS - Core (v2)', nodeId: '46:4034', name: 'Local Media', kind: 'route', status: 'covered', routeName: 'Local Folders' },
-  { page: 'webOS - Core (v2)', nodeId: '46:4090', name: 'Media Item', kind: 'route', status: 'covered', routeName: 'Local Media Item' },
-  { page: 'webOS - Core (v2)', nodeId: '46:4126', name: 'Add Podcast', kind: 'route', status: 'covered', routeName: 'Add Podcast' },
-  { page: 'webOS - Core (v2)', nodeId: '49:4538', name: 'Episode Detail', kind: 'route', status: 'covered', routeName: 'Episode Detail' },
+  {
+    page: 'webOS - Core (v2)',
+    nodeId: '46:3632',
+    name: 'Authors',
+    kind: 'route',
+    status: 'covered',
+    routeName: 'Authors',
+    evidence: 'pages/bookshelf/authors.vue, components/cards/TvAuthorCard.vue, route-scoped BookshelfToolbar Figma geometry, tests/screenshots.spec.js Authors geometry, tests/07-dpad-navigation.spec.js Authors TV navigation, screenshots/22-authors-grid.png, and screenshots/routes/11-authors.png'
+  },
+  {
+    page: 'webOS - Core (v2)',
+    nodeId: '46:3738',
+    name: 'Collection',
+    kind: 'route',
+    status: 'covered',
+    routeName: 'Collection Detail',
+    evidence: 'pages/collection/_id.vue Figma shelf-band layout, deterministic Sci-Fi collection fixtures, tests/screenshots.spec.js Collection Detail geometry, tests/07-dpad-navigation.spec.js Collection Detail TV navigation, screenshots/27-collection-detail.png, and screenshots/routes/08-collection-detail.png'
+  },
+  {
+    page: 'webOS - Core (v2)',
+    nodeId: '46:3785',
+    name: 'Playlist',
+    kind: 'route',
+    status: 'covered',
+    routeName: 'Playlist Detail',
+    evidence: 'pages/playlist/_id.vue Figma compact list layout, deterministic Road Trip playlist fixture, tests/screenshots.spec.js Playlist Detail geometry, tests/07-dpad-navigation.spec.js Playlist Detail TV navigation, screenshots/26-playlist-detail.png, and screenshots/routes/10-playlist-detail.png'
+  },
+  {
+    page: 'webOS - Core (v2)',
+    nodeId: '46:3860',
+    name: 'Series',
+    kind: 'route',
+    status: 'covered',
+    routeName: 'Series',
+    evidence: 'components/bookshelf/TvEntityList.vue, pages/bookshelf/series/index.vue, deterministic series fixtures matching the Figma row labels, tests/screenshots.spec.js Series geometry, tests/07-dpad-navigation.spec.js entity-list TV navigation, screenshots/25-series-list.png, and screenshots/routes/05-series.png'
+  },
+  {
+    page: 'webOS - Core (v2)',
+    nodeId: '46:3926',
+    name: 'Collections',
+    kind: 'route',
+    status: 'covered',
+    routeName: 'Collections',
+    evidence: 'components/bookshelf/TvEntityList.vue, pages/bookshelf/collections.vue, deterministic collection fixtures, tests/screenshots.spec.js Collections geometry, tests/07-dpad-navigation.spec.js entity-list TV navigation, screenshots/23-collections-list.png, and screenshots/routes/07-collections.png'
+  },
+  {
+    page: 'webOS - Core (v2)',
+    nodeId: '46:3984',
+    name: 'Playlists',
+    kind: 'route',
+    status: 'covered',
+    routeName: 'Playlists',
+    evidence: 'components/bookshelf/TvEntityList.vue, pages/bookshelf/playlists.vue, deterministic playlist fixtures, tests/screenshots.spec.js Playlists geometry, tests/07-dpad-navigation.spec.js entity-list TV navigation, screenshots/24-playlists-list.png, and screenshots/routes/09-playlists.png'
+  },
+  {
+    page: 'webOS - Core (v2)',
+    nodeId: '46:4034',
+    name: 'Local Media',
+    kind: 'route',
+    status: 'covered',
+    routeName: 'Local Folders',
+    evidence: 'pages/localMedia/folders/index.vue, pages/localMedia/folders/_id.vue, deterministic local folder fixtures, tests/screenshots.spec.js Local Media and Local Folder Detail Figma geometry, tests/07-dpad-navigation.spec.js local media grid D-pad coverage, screenshots/routes/21-local-folders.png and screenshots/routes/22-local-folder-detail.png'
+  },
+  {
+    page: 'webOS - Core (v2)',
+    nodeId: '46:4090',
+    name: 'Media Item',
+    kind: 'route',
+    status: 'covered',
+    routeName: 'Local Media Item',
+    evidence: 'pages/localMedia/item/_id.vue, deterministic local media fixtures, tests/screenshots.spec.js Local Media Item Figma media-item geometry, tests/07-dpad-navigation.spec.js Local Media Item focusability, screenshots/routes/23-local-media-item.png'
+  },
+  {
+    page: 'webOS - Core (v2)',
+    nodeId: '46:4126',
+    name: 'Add Podcast',
+    kind: 'route',
+    status: 'covered',
+    routeName: 'Add Podcast',
+    evidence: 'Figma Console PAT read for node 46:4126, exported reference E:\\Temp\\bigbookshelf-figma-refs\\add-podcast-figma.png, pages/bookshelf/add-podcast.vue card/tile search-results layout, deterministic podcast search fixtures, tests/screenshots.spec.js Add Podcast geometry, tests/07-dpad-navigation.spec.js Add Podcast TV navigation and native input focus-on-OK coverage, screenshots/28-add-podcast.png, and screenshots/routes/12-add-podcast.png'
+  },
+  {
+    page: 'webOS - Core (v2)',
+    nodeId: '49:4538',
+    name: 'Episode Detail',
+    kind: 'route',
+    status: 'covered',
+    routeName: 'Episode Detail',
+    evidence: 'pages/item/_id/_episode/index.vue, deterministic podcast episode fixtures, tests/screenshots.spec.js Episode Detail Figma geometry, active-chapter initial focus coverage, tests/07-dpad-navigation.spec.js Episode Detail focusability, screenshots/routes/14-episode-detail.png'
+  },
 
   {
     page: 'webOS - States',
@@ -194,7 +315,7 @@ const FIGMA_FRAMES = [
     name: 'Modal - On-Screen Keyboard',
     kind: 'modal',
     status: 'covered',
-    evidence: 'components/tv/OnScreenKeyboard.vue, pages/connect.vue TV explicit-edit integration, tests/screenshots.spec.js on-screen keyboard modal, tests/01-connect.spec.js keyboard behavior, and tests/07-dpad-navigation.spec.js connect keyboard D-pad coverage'
+    evidence: 'Intentionally superseded by the platform native webOS/Tizen keyboard; components/tv/TextInputControl.vue, pages/connect.vue, pages/search.vue, pages/bookshelf/add-podcast.vue, tests/screenshots.spec.js native TV text input activation, tests/01-connect.spec.js native input behavior, and tests/07-dpad-navigation.spec.js native input D-pad coverage assert no custom tv-keyboard-modal launches.'
   },
 
   {
@@ -219,7 +340,7 @@ const FIGMA_FRAMES = [
     name: 'Focus - TextInput',
     kind: 'focus',
     status: 'covered',
-    evidence: 'components/tv/TextInputControl.vue, pages/connect.vue, pages/search.vue, tests/01-connect.spec.js D-pad text field guard, and tests/07-dpad-navigation.spec.js Search on-screen keyboard'
+    evidence: 'components/tv/TextInputControl.vue, pages/connect.vue, pages/search.vue, tests/01-connect.spec.js D-pad text field guard, and tests/07-dpad-navigation.spec.js Search native input coverage'
   },
   {
     page: 'webOS - Focus',

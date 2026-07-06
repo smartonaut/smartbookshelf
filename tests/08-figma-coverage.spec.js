@@ -79,4 +79,10 @@ test.describe('Figma frame coverage map', () => {
 
     expect(unlabeledGaps).toEqual([])
   })
+
+  test('covered Figma frames include regression or implementation evidence', () => {
+    const missingEvidence = FIGMA_FRAMES.filter((frame) => frame.status === 'covered' && !frame.evidence)
+
+    expect(missingEvidence).toEqual([])
+  })
 })

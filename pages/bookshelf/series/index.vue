@@ -1,14 +1,3 @@
 <template>
-  <bookshelf-lazy-bookshelf page="series" />
+  <bookshelf-tv-entity-list kind="series" />
 </template>
-
-<script>
-export default {
-  data() {
-    return {}
-  },
-  computed: {},
-  methods: {},
-  mounted() {}
-}
-</script>

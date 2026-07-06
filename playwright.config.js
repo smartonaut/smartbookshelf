@@ -15,6 +15,9 @@ const LOCAL_BROWSER_CANDIDATES = [
   'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe'
 ]
 const executablePath = LOCAL_BROWSER_CANDIDATES.find((browserPath) => fs.existsSync(browserPath))
+const liveServerBrowserArgs = process.env.ABS_DISABLE_WEB_SECURITY === '1'
+  ? ['--disable-web-security', '--disable-features=IsolateOrigins,site-per-process']
+  : []
 
 module.exports = defineConfig({
   testDir: './tests',
@@ -52,8 +55,8 @@ module.exports = defineConfig({
         ...devices['Desktop Chrome'],
         viewport: { width: 1920, height: 1080 },
         launchOptions: {
-          executablePath,
-          args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
+        executablePath,
+          args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', ...liveServerBrowserArgs],
         },
       },
     },

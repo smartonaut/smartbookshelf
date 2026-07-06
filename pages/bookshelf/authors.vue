@@ -1,13 +1,23 @@
 <template>
-  <div>
-    <div id="bookshelf" class="w-full h-full p-4 overflow-y-auto">
-      <div class="flex flex-wrap justify-center">
-        <template v-for="author in authors">
-          <cards-author-card :key="author.id" :author="author" :width="cardWidth" :height="cardHeight" class="p-2" />
-        </template>
-      </div>
-    </div>
-  </div>
+  <main id="bookshelf" class="bb-tv-authors-page" data-testid="authors-page">
+    <section v-if="loading" class="bb-tv-authors-state" data-testid="authors-loading" aria-label="Loading authors">
+      Loading authors
+    </section>
+
+    <section v-else-if="authors.length" class="bb-tv-authors-grid" data-testid="authors-grid" aria-label="Authors">
+      <cards-tv-author-card
+        v-for="(author, index) in authors"
+        :key="author.id"
+        :author="author"
+        :index="index"
+        :data-testid="`authors-card-${index + 1}`"
+      />
+    </section>
+
+    <section v-else class="bb-tv-authors-state" data-testid="authors-empty" aria-label="No authors">
+      No authors found
+    </section>
+  </main>
 </template>
 
 <script>
@@ -16,24 +26,20 @@ export default {
     return {
       loading: true,
       authors: [],
-      loadedLibraryId: null,
-      cardWidth: 200
+      loadedLibraryId: null
     }
   },
   computed: {
     currentLibraryId() {
       return this.$store.state.libraries.currentLibraryId
-    },
-    cardHeight() {
-      return this.cardWidth * 1.25
     }
   },
   methods: {
     async init() {
-      this.cardWidth = this.$platform === 'webos' ? 180 : (window.innerWidth - 64) / 2
       if (!this.currentLibraryId) {
         return
       }
+      this.loading = true
       this.loadedLibraryId = this.currentLibraryId
       this.authors = await this.$nativeHttp
         .get(`/api/libraries/${this.currentLibraryId}/authors`)
@@ -42,7 +48,6 @@ export default {
           console.error('Failed to load authors', error)
           return []
         })
-      console.log('Loaded authors', this.authors)
       this.$eventBus.$emit('bookshelf-total-entities', this.authors.length)
       this.loading = false
     },
@@ -89,3 +94,63 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.bb-tv-authors-page {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0 48px 44px;
+  background: #232323;
+  color: #e6edf3;
+}
+
+.bb-tv-authors-grid {
+  display: grid;
+  width: 1824px;
+  height: 880px;
+  grid-template-columns: repeat(7, 246px);
+  grid-auto-rows: 280px;
+  align-content: start;
+  gap: 16px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.bb-tv-authors-grid::-webkit-scrollbar {
+  display: none;
+}
+
+.bb-tv-authors-state {
+  display: flex;
+  width: 1824px;
+  height: 220px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: #2f3030;
+  color: #aab0b6;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 24px;
+}
+
+@media (max-width: 1919px) {
+  .bb-tv-authors-page {
+    padding-right: 32px;
+    padding-left: 32px;
+  }
+
+  .bb-tv-authors-grid,
+  .bb-tv-authors-state {
+    width: 100%;
+  }
+
+  .bb-tv-authors-grid {
+    grid-template-columns: repeat(auto-fill, 246px);
+  }
+}
+</style>

@@ -322,4 +322,64 @@ export default {
   font-weight: 600;
   white-space: nowrap;
 }
+
+html[data-platform='webos'] .bb-bookshelf-shell--authors .bb-tv-toolbar-shell,
+html[data-platform='tizen'] .bb-bookshelf-shell--authors .bb-tv-toolbar-shell {
+  height: 92px;
+  background: #232323;
+}
+
+html[data-platform='webos'] .bb-bookshelf-shell--authors .bb-tv-toolbar,
+html[data-platform='tizen'] .bb-bookshelf-shell--authors .bb-tv-toolbar {
+  position: absolute;
+  top: 32px;
+  left: 48px;
+  width: 364px;
+  height: 32px;
+  padding: 0;
+  align-items: stretch;
+}
+
+html[data-platform='webos'] .bb-bookshelf-shell--authors .bb-tv-toolbar-chip,
+html[data-platform='tizen'] .bb-bookshelf-shell--authors .bb-tv-toolbar-chip {
+  box-sizing: border-box;
+  height: 32px;
+  margin-right: 12px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: #383838;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 13px;
+  line-height: 16px;
+  transform: none !important;
+}
+
+html[data-platform='webos'] .bb-bookshelf-shell--authors .bb-tv-toolbar-chip:nth-of-type(1),
+html[data-platform='tizen'] .bb-bookshelf-shell--authors .bb-tv-toolbar-chip:nth-of-type(1) {
+  width: 226px;
+}
+
+html[data-platform='webos'] .bb-bookshelf-shell--authors .bb-tv-toolbar-chip:nth-of-type(2),
+html[data-platform='tizen'] .bb-bookshelf-shell--authors .bb-tv-toolbar-chip:nth-of-type(2) {
+  width: 126px;
+  margin-right: 0;
+}
+
+html[data-platform='webos'] .bb-bookshelf-shell--authors .bb-tv-toolbar-chip:nth-of-type(n + 3),
+html[data-platform='tizen'] .bb-bookshelf-shell--authors .bb-tv-toolbar-chip:nth-of-type(n + 3),
+html[data-platform='webos'] .bb-bookshelf-shell--authors .bb-tv-toolbar-icon,
+html[data-platform='tizen'] .bb-bookshelf-shell--authors .bb-tv-toolbar-icon,
+html[data-platform='webos'] .bb-bookshelf-shell--authors .bb-tv-toolbar-spacer,
+html[data-platform='tizen'] .bb-bookshelf-shell--authors .bb-tv-toolbar-spacer,
+html[data-platform='webos'] .bb-bookshelf-shell--authors .bb-tv-toolbar-count,
+html[data-platform='tizen'] .bb-bookshelf-shell--authors .bb-tv-toolbar-count {
+  display: none;
+}
+
+html[data-platform='webos'] .bb-bookshelf-shell--authors .bb-tv-toolbar-chip:focus,
+html[data-platform='webos'] .bb-bookshelf-shell--authors .bb-tv-toolbar-chip.webos-focused,
+html[data-platform='tizen'] .bb-bookshelf-shell--authors .bb-tv-toolbar-chip:focus,
+html[data-platform='tizen'] .bb-bookshelf-shell--authors .bb-tv-toolbar-chip.webos-focused {
+  transform: none !important;
+}
 </style>

@@ -1,126 +1,59 @@
 <template>
-  <div class="w-full h-full py-6 px-2">
-    <div v-if="localLibraryItem" class="w-full h-full">
-      <div class="px-2 flex items-center mb-2">
-        <p class="text-base font-semibold truncate">{{ mediaMetadata.title }}</p>
-        <div class="flex-grow" />
+  <div class="bb-tv-local-item-page">
+    <section v-if="localLibraryItem" class="bb-tv-local-item-card" data-testid="local-media-item-card">
+      <div class="bb-tv-local-item-badge" data-testid="local-media-item-badge">{{ mediaKindLabel }}</div>
+      <h1 data-testid="local-media-item-title">{{ mediaMetadata.title }}</h1>
+      <p class="bb-tv-local-item-meta" data-testid="local-media-item-meta">{{ itemMetaLine }}</p>
 
-        <button v-if="audioTracks.length && !isPodcast" class="shadow-sm text-success flex items-center justify-center rounded-full mx-2" @click.stop="play">
-          <span class="material-symbols fill" style="font-size: 2rem">play_arrow</span>
-        </button>
-        <span class="material-symbols text-2xl" @click="showItemDialog">more_vert</span>
+      <p class="bb-tv-local-item-progress-label" data-testid="local-media-item-progress-label">{{ progressLabel }}</p>
+      <div class="bb-tv-local-item-progress-track" data-testid="local-media-item-progress-track" aria-hidden="true">
+        <span :style="{ width: `${Math.round(progressPercent * 100)}%` }" />
       </div>
 
-      <p v-if="!isIos" class="px-2 text-sm mb-0.5 text-fg-muted">{{ $strings.LabelFolder }}: {{ folderName }}</p>
+      <p class="bb-tv-local-item-description" data-testid="local-media-item-description">{{ descriptionText }}</p>
 
-      <p class="px-2 mb-4 text-xs text-fg-muted">{{ libraryItemId ? 'Linked to item on server ' + liServerAddress : 'Not linked to server item' }}</p>
-
-      <div class="w-full max-w-full media-item-container overflow-y-auto overflow-x-hidden relative pb-4" :class="{ 'media-order-changed': orderChanged }">
-        <div v-if="!isPodcast && audioTracksCopy.length" class="w-full py-2">
-          <div class="flex justify-between items-center mb-2">
-            <p class="text-base">Audio Tracks ({{ audioTracks.length }})</p>
-            <p class="text-xs text-fg-muted px-2">{{ $strings.LabelTotalSize }}: {{ $bytesPretty(totalAudioSize) }}</p>
-          </div>
-
-          <draggable v-model="audioTracksCopy" v-bind="dragOptions" handle=".drag-handle" draggable=".item" tag="div" @start="drag = true" @end="drag = false" @update="draggableUpdate" :disabled="isIos">
-            <transition-group type="transition" :name="!drag ? 'dragtrack' : null">
-              <template v-for="track in audioTracksCopy">
-                <div :key="track.localFileId" class="flex items-center my-1 item">
-                  <div v-if="!isIos" class="w-8 h-12 flex items-center justify-center" style="min-width: 32px">
-                    <span class="material-symbols drag-handle text-lg text-fg-muted">menu</span>
-                  </div>
-                  <div class="w-8 h-12 flex items-center justify-center" style="min-width: 32px">
-                    <p class="font-mono font-bold text-xl">{{ track.index }}</p>
-                  </div>
-                  <div class="flex-grow px-2">
-                    <p class="text-xs">{{ track.title }}</p>
-                  </div>
-                  <div class="w-20 text-center text-fg-muted" style="min-width: 80px">
-                    <p class="text-xs">{{ track.mimeType }}</p>
-                    <p class="text-sm">{{ $elapsedPretty(track.duration) }}</p>
-                  </div>
-                  <div v-if="!isIos" class="w-12 h-12 flex items-center justify-center" style="min-width: 48px">
-                    <span class="material-symbols text-2xl" @click="showTrackDialog(track)">more_vert</span>
-                  </div>
-                </div>
-              </template>
-            </transition-group>
-          </draggable>
-        </div>
-
-        <div v-if="isPodcast" class="w-full py-2">
-          <div class="flex justify-between items-center mb-2">
-            <p class="text-base">Episodes ({{ episodes.length }})</p>
-            <p class="text-xs text-fg-muted px-2">{{ $strings.LabelTotalSize }}: {{ $bytesPretty(totalEpisodesSize) }}</p>
-          </div>
-          <template v-for="episode in episodes">
-            <div :key="episode.id" class="flex items-center my-1">
-              <div class="w-10 h-12 flex items-center justify-center" style="min-width: 48px">
-                <p class="font-mono font-bold text-xl">{{ episode.index }}</p>
-              </div>
-              <div class="flex-grow px-2">
-                <p class="text-xs">{{ episode.title }}</p>
-              </div>
-              <div class="w-20 text-center text-fg-muted" style="min-width: 80px">
-                <p class="text-xs">{{ episode.audioTrack.mimeType }}</p>
-                <p class="text-sm">{{ $elapsedPretty(episode.audioTrack.duration) }}</p>
-              </div>
-              <div class="w-12 h-12 flex items-center justify-center" style="min-width: 48px">
-                <span class="material-symbols text-2xl" @click="showTrackDialog(episode)">more_vert</span>
-              </div>
-            </div>
-          </template>
-        </div>
-
-        <div v-if="localFileForEbook" class="w-full py-2">
-          <p class="text-base mb-2">EBook File</p>
-
-          <div class="flex items-center my-1">
-            <div class="w-10 h-12 flex items-center justify-center" style="min-width: 40px">
-              <p class="font-mono font-bold text-sm">{{ ebookFile.ebookFormat }}</p>
-            </div>
-            <div class="flex-grow px-2">
-              <p class="text-xs">{{ localFileForEbook.filename }}</p>
-            </div>
-            <div class="w-24 text-center text-fg-muted" style="min-width: 96px">
-              <p class="text-xs">{{ localFileForEbook.mimeType }}</p>
-              <p class="text-sm">{{ $bytesPretty(localFileForEbook.size) }}</p>
-            </div>
-          </div>
-        </div>
-
-        <div v-if="otherFiles.length">
-          <div class="flex justify-between items-center py-2">
-            <p class="text-lg">Other Files</p>
-            <p class="text-xs text-fg-muted px-2">{{ $strings.LabelTotalSize }}: {{ $bytesPretty(totalOtherFilesSize) }}</p>
-          </div>
-          <template v-for="file in otherFiles">
-            <div :key="file.id" class="flex items-center my-1">
-              <div class="w-12 h-12 flex items-center justify-center">
-                <img v-if="(file.mimeType || '').startsWith('image')" :src="getCapImageSrc(file.contentUrl)" class="w-full h-full object-contain" />
-                <span v-else class="material-symbols">music_note</span>
-              </div>
-              <div class="flex-grow px-2">
-                <p class="text-sm">{{ file.filename }}</p>
-              </div>
-              <div class="w-24 text-center text-fg-muted" style="min-width: 96px">
-                <p class="text-xs">{{ file.mimeType }}</p>
-                <p class="text-sm">{{ $bytesPretty(file.size) }}</p>
-              </div>
-            </div>
-          </template>
-        </div>
-
-        <div class="mt-4 text-sm text-fg-muted">{{ $strings.LabelTotalSize }}: {{ $bytesPretty(totalLibraryItemSize) }}</div>
+      <div class="bb-tv-local-item-actions" data-testid="local-media-item-actions">
+        <tv-button v-if="audioTracks.length && !isPodcast" class="bb-tv-local-item-action bb-tv-local-item-play" variant="primary" icon="play_arrow" :loading="playerIsStartingPlayback" data-testid="local-media-item-play" @click="play">
+          Play
+        </tv-button>
+        <tv-button class="bb-tv-local-item-action bb-tv-local-item-more" variant="secondary" icon="more_horiz" data-testid="local-media-item-more" @click="showItemDialog">
+          More
+        </tv-button>
       </div>
-    </div>
-    <div v-else class="px-2 w-full h-full">
-      <p class="text-lg text-center px-8">{{ failed ? 'Failed to get local library item ' + localLibraryItemId : 'Loading..' }}</p>
+
+      <div v-if="localMediaRows.length" class="bb-tv-local-item-file-list" data-testid="local-media-item-file-list">
+        <div class="bb-tv-local-item-section-heading">
+          <span>{{ isPodcast ? 'Episodes' : 'Audio Tracks' }}</span>
+          <span>{{ $strings.LabelTotalSize }}: {{ $bytesPretty(isPodcast ? totalEpisodesSize : totalAudioSize) }}</span>
+        </div>
+        <tv-list-row
+          v-for="(row, index) in localMediaRows"
+          :key="row.id"
+          class="bb-tv-local-item-file-row"
+          :data-testid="`local-media-item-file-row-${index + 1}`"
+          @click="showTrackDialog(row.source)"
+        >
+          <span class="bb-tv-local-item-file-index">{{ row.index }}</span>
+          <span class="bb-tv-local-item-file-title">{{ row.title }}</span>
+          <span class="bb-tv-local-item-file-meta">{{ row.meta }}</span>
+          <span class="material-symbols bb-tv-local-item-file-more" aria-hidden="true">more_horiz</span>
+        </tv-list-row>
+      </div>
+
+      <div v-if="localFileForEbook" class="bb-tv-local-item-ebook" data-testid="local-media-item-ebook">
+        <span>{{ ebookFile.ebookFormat }}</span>
+        <span>{{ localFileForEbook.filename }}</span>
+        <span>{{ $bytesPretty(localFileForEbook.size) }}</span>
+      </div>
+    </section>
+
+    <div v-else class="bb-tv-local-item-loading" data-testid="local-media-item-loading">
+      <ui-loading-indicator v-if="!failed" />
+      <p v-else>Failed to get local library item {{ localLibraryItemId }}</p>
     </div>
 
-    <div v-if="orderChanged" class="fixed left-0 w-full py-4 px-4 bg-bg box-shadow-book flex items-center" :style="{ bottom: isPlayerOpen ? '120px' : '0px' }">
-      <div class="flex-grow" />
-      <ui-btn small color="success" @click="saveTrackOrder">{{ $strings.ButtonSaveOrder }}</ui-btn>
+    <div v-if="orderChanged" class="bb-tv-local-item-savebar" :style="{ bottom: isPlayerOpen ? '120px' : '0px' }">
+      <tv-button variant="primary" icon="save" @click="saveTrackOrder">{{ $strings.ButtonSaveOrder }}</tv-button>
     </div>
 
     <modals-dialog v-model="showDialog" :items="dialogItems" @action="dialogAction" />
@@ -128,16 +61,11 @@
 </template>
 
 <script>
-import draggable from 'vuedraggable'
-
 import { Capacitor } from '@capacitor/core'
 import { Dialog } from '@capacitor/dialog'
 import { AbsFileSystem } from '@/plugins/webos'
 
 export default {
-  components: {
-    draggable
-  },
   asyncData({ params }) {
     return {
       localLibraryItemId: params.id
@@ -221,6 +149,24 @@ export default {
     episodes() {
       return this.media.episodes || []
     },
+    localMediaRows() {
+      if (this.isPodcast) {
+        return this.episodes.map((episode, index) => ({
+          id: episode.id || `episode-${index}`,
+          index: episode.index || index + 1,
+          title: episode.title || `Episode ${index + 1}`,
+          meta: `${episode.audioTrack?.mimeType || 'audio'} · ${this.$elapsedPretty(episode.audioTrack?.duration || episode.duration || 0)}`,
+          source: episode
+        }))
+      }
+      return this.audioTracksCopy.map((track, index) => ({
+        id: track.localFileId || `track-${index}`,
+        index: track.index || index + 1,
+        title: track.title || track.metadata?.filename || `Track ${index + 1}`,
+        meta: `${track.mimeType || 'audio'} · ${this.$elapsedPretty(track.duration || 0)}`,
+        source: track
+      }))
+    },
     audioTracks() {
       if (!this.media) return []
       if (this.mediaType == 'book') {
@@ -228,6 +174,37 @@ export default {
       } else {
         return (this.media.episodes || []).map((ep) => ep.audioTrack)
       }
+    },
+    localItemProgress() {
+      if (!this.localLibraryItemId) return null
+      return this.$store.getters['globals/getLocalMediaProgressById'](this.localLibraryItemId)
+    },
+    progressPercent() {
+      return Math.max(Math.min(1, this.localItemProgress?.progress || 0), 0)
+    },
+    progressLabel() {
+      return `PROGRESS \u2014 ${Math.round(this.progressPercent * 100)}%`
+    },
+    mediaKindLabel() {
+      return this.isPodcast ? 'PODCAST EPISODE' : 'AUDIOBOOK'
+    },
+    totalDuration() {
+      return this.audioTracks.reduce((total, track) => total + (track.duration || 0), 0)
+    },
+    itemMetaLine() {
+      const pieces = []
+      if (this.folderName) pieces.push(this.folderName)
+      if (this.isPodcast) {
+        pieces.push(`${this.episodes.length} ${this.episodes.length === 1 ? 'episode' : 'episodes'}`)
+      } else {
+        pieces.push(`${this.audioTracks.length} ${this.audioTracks.length === 1 ? 'track' : 'tracks'}`)
+      }
+      if (this.totalDuration) pieces.push(this.$elapsedPretty(this.totalDuration))
+      pieces.push(this.$bytesPretty(this.totalLibraryItemSize))
+      return pieces.filter(Boolean).join(' · ')
+    },
+    descriptionText() {
+      return this.mediaMetadata.description || (this.libraryItemId ? `Linked to item on server ${this.liServerAddress}` : 'Stored locally on this device.')
     },
     dialogItems() {
       if (this.selectedAudioTrack || this.selectedEpisode) {
@@ -445,32 +422,238 @@ export default {
 </script>
 
 <style scoped>
-.media-item-container {
-  height: calc(100vh - 200px);
-  max-height: calc(100vh - 200px);
-}
-.media-item-container.media-order-changed {
-  height: calc(100vh - 280px);
-  max-height: calc(100vh - 280px);
-}
-.playerOpen .media-item-container {
-  height: calc(100vh - 300px);
-  max-height: calc(100vh - 300px);
-}
-.playerOpen .media-item-container.media-order-changed {
-  height: calc(100vh - 380px);
-  max-height: calc(100vh - 380px);
-}
-.sortable-ghost {
-  opacity: 0.5;
-}
-.dragtrack-enter-from,
-.dragtrack-leave-to {
-  opacity: 0;
-  transform: translateX(30px);
+.bb-tv-local-item-page {
+  width: 100%;
+  height: 100%;
+  padding: 32px 80px 80px;
+  overflow: hidden;
+  background: #232323;
+  color: #e6edf3;
 }
 
-.dragtrack-leave-active {
-  position: absolute;
+.bb-tv-local-item-card {
+  width: 1760px;
+  height: 800px;
+  padding: 40px 48px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #2f3030;
+}
+
+.bb-tv-local-item-badge {
+  display: flex;
+  height: 22px;
+  width: max-content;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 4px;
+  background: #383838;
+  color: #1ad691;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.bb-tv-local-item-card h1 {
+  width: 980px;
+  height: 50px;
+  margin: 24px 0 0;
+  overflow: hidden;
+  color: #e6edf3;
+  font-size: 40px;
+  line-height: 50px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bb-tv-local-item-meta {
+  height: 21px;
+  margin: 24px 0 0;
+  overflow: hidden;
+  color: #a0a6ac;
+  font-size: 17px;
+  line-height: 21px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bb-tv-local-item-progress-label {
+  height: 15px;
+  margin: 24px 0 0;
+  color: #a0a6ac;
+  font-size: 12px;
+  line-height: 15px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.bb-tv-local-item-progress-track {
+  display: block;
+  width: 1664px;
+  height: 8px;
+  margin-top: 24px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #383838;
+}
+
+.bb-tv-local-item-progress-track span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: #1ad691;
+}
+
+.bb-tv-local-item-description {
+  width: 1664px;
+  min-height: 24px;
+  max-height: 72px;
+  margin: 24px 0 0;
+  overflow: hidden;
+  color: #e6edf3;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.bb-tv-local-item-actions {
+  display: flex;
+  height: 46px;
+  width: max-content;
+  margin-top: 24px;
+  gap: 16px;
+}
+
+.bb-tv-local-item-action.bb-tv-button:not(.bb-confirm-button):not(.bb-tv-add-cancel):not(.bb-tv-add-primary) {
+  min-height: 46px;
+  height: 46px;
+  min-width: 108px;
+  padding: 0 24px;
+  border-radius: 6px;
+  letter-spacing: 1px;
+}
+
+.bb-tv-local-item-more.bb-tv-button:not(.bb-confirm-button):not(.bb-tv-add-cancel):not(.bb-tv-add-primary) {
+  min-width: 114px;
+  border-width: 3px;
+  border-color: #1ad691;
+}
+
+.bb-tv-local-item-file-list {
+  width: 1664px;
+  margin-top: 44px;
+}
+
+.bb-tv-local-item-section-heading {
+  display: flex;
+  height: 18px;
+  align-items: center;
+  justify-content: space-between;
+  color: #a0a6ac;
+  font-size: 12px;
+  line-height: 15px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.bb-tv-local-item-file-row.bb-tv-list-row {
+  display: flex;
+  width: 1664px;
+  height: 56px !important;
+  min-height: 56px !important;
+  margin-top: 12px;
+  align-items: center;
+  gap: 16px;
+  padding: 0 16px;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.bb-tv-local-item-file-row.bb-tv-list-row:focus,
+.bb-tv-local-item-file-row.bb-tv-list-row.webos-focused {
+  background: #383838 !important;
+  box-shadow: inset 0 0 0 2px #1ad691 !important;
+}
+
+.bb-tv-local-item-file-index {
+  width: 60px;
+  flex: 0 0 60px;
+  color: #a0a6ac;
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.bb-tv-local-item-file-title {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  color: #e6edf3;
+  font-size: 15px;
+  line-height: 19px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bb-tv-local-item-file-meta {
+  width: 180px;
+  flex: 0 0 180px;
+  overflow: hidden;
+  color: #a0a6ac;
+  font-size: 13px;
+  line-height: 16px;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bb-tv-local-item-file-more {
+  width: 22px;
+  flex: 0 0 22px;
+  color: #a0a6ac;
+  font-size: 22px;
+}
+
+.bb-tv-local-item-ebook {
+  display: flex;
+  width: 1664px;
+  height: 52px;
+  margin-top: 16px;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 8px;
+  background: #383838;
+  color: #e6edf3;
+  padding: 0 18px;
+  font-size: 14px;
+}
+
+.bb-tv-local-item-loading {
+  display: flex;
+  width: 1760px;
+  height: 800px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: #2f3030;
+}
+
+.bb-tv-local-item-loading p {
+  color: #e6edf3;
+  font-size: 20px;
+}
+
+.bb-tv-local-item-savebar {
+  position: fixed;
+  left: 0;
+  display: flex;
+  width: 100%;
+  padding: 16px 48px;
+  justify-content: flex-end;
+  background: #2f3030;
+  box-shadow: 0 -16px 32px rgba(0, 0, 0, 0.28);
 }
 </style>

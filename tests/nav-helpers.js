@@ -83,10 +83,14 @@ async function getFocused(page) {
   })
 }
 
-/** Dispatch a real keydown on document (matches how the handler listens). */
+/** Dispatch a real key tap on document (matches how the handler listens). */
 async function pressKey(page, key) {
   await page.evaluate((k) => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }))
+  }, key)
+  await page.waitForTimeout(20)
+  await page.evaluate((k) => {
+    document.dispatchEvent(new KeyboardEvent('keyup', { key: k, bubbles: true }))
   }, key)
   await page.waitForTimeout(60)
 }

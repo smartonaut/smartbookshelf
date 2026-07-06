@@ -1,51 +1,69 @@
 <template>
-  <div class="w-full h-full py-6">
-    <div class="flex items-center mb-2">
-      <h1 class="text-base font-semibold px-2">
-        {{ $strings.HeaderLocalFolders }}
-      </h1>
-      <button type="button" class="material-symbols text-xl" @click.stop="showLocalFolderMoreInfo">info</button>
+  <div class="bb-tv-local-media-page">
+    <header class="bb-tv-local-media-header">
+      <div>
+        <h1 data-testid="local-media-title">Downloaded Folders</h1>
+        <p data-testid="local-media-summary">{{ localFoldersSummary }}</p>
+      </div>
+    </header>
+
+    <div v-if="!isIos && localFolders.length" class="bb-tv-local-folder-grid" data-testid="local-folder-grid">
+      <nuxt-link
+        v-for="(folder, index) in localFolders"
+        :key="folder.id"
+        :to="`/localMedia/folders/${folder.id}`"
+        class="bb-tv-local-folder-card"
+        data-focusable
+        :data-testid="`local-folder-card-${index + 1}`"
+      >
+        <span class="bb-tv-local-folder-swatch" :style="{ backgroundColor: folderAccentColor(folder, index) }" aria-hidden="true">
+          <span class="material-symbols fill">folder</span>
+        </span>
+        <span class="bb-tv-local-folder-copy">
+          <span class="bb-tv-local-folder-name">{{ folder.name }}</span>
+          <span class="bb-tv-local-folder-meta">{{ folderSummary(folder) }}</span>
+        </span>
+        <span class="material-symbols bb-tv-local-folder-chevron" aria-hidden="true">chevron_right</span>
+      </nuxt-link>
+
+      <button
+        v-if="showFolderControls"
+        type="button"
+        class="bb-tv-local-folder-card bb-tv-local-folder-card-action"
+        data-focusable
+        data-testid="local-folder-add-card"
+        @click="selectFolder"
+      >
+        <span class="bb-tv-local-folder-swatch bb-tv-local-folder-swatch-add" aria-hidden="true">
+          <span class="material-symbols">add</span>
+        </span>
+        <span class="bb-tv-local-folder-copy">
+          <span class="bb-tv-local-folder-name">{{ $strings.ButtonNewFolder }}</span>
+          <span class="bb-tv-local-folder-meta">{{ newFolderMediaTypeLabel }}</span>
+        </span>
+        <span class="material-symbols bb-tv-local-folder-chevron" aria-hidden="true">chevron_right</span>
+      </button>
     </div>
 
-    <div v-if="!isIos" class="w-full max-w-full px-2 py-2">
-      <template v-for="folder in localFolders">
-        <nuxt-link :to="`/localMedia/folders/${folder.id}`" :key="folder.id" class="flex items-center px-2 py-4 bg-primary rounded-md border-bg mb-1">
-          <span class="material-symbols fill text-xl text-yellow-400">folder</span>
-          <p class="ml-2">{{ folder.name }}</p>
-          <div class="flex-grow" />
-          <p class="text-sm italic text-fg-muted px-3 capitalize">{{ folder.mediaType }}s</p>
-          <span class="material-symbols text-xl text-fg-muted">arrow_right</span>
-        </nuxt-link>
-      </template>
-      <div v-if="!localFolders.length" class="flex justify-center">
-        <p class="text-center">{{ $strings.MessageNoMediaFolders }}</p>
-      </div>
-      <div v-if="!isAndroid10OrBelow || overrideFolderRestriction" class="flex border-t border-fg/10 my-4 py-4">
-        <div class="flex-grow pr-1">
-          <ui-dropdown v-model="newFolderMediaType" :placeholder="$strings.LabelSelectMediaType" :items="mediaTypeItems" />
-        </div>
-        <ui-btn small class="w-28" color="success" @click="selectFolder">{{ $strings.ButtonNewFolder }}</ui-btn>
-      </div>
-      <div v-else class="flex border-t border-fg/10 my-4 py-4">
-        <div class="flex-grow pr-1">
-          <p class="text-sm">{{ $strings.MessageAndroid10Downloads }}</p>
-        </div>
-        <ui-btn small class="w-28" color="primary" @click="overrideFolderRestriction = true">{{ $strings.ButtonOverride }}</ui-btn>
-      </div>
+    <div v-else class="bb-tv-local-media-empty" data-testid="local-folder-empty">
+      <span class="material-symbols" aria-hidden="true">folder_off</span>
+      <p>{{ $strings.MessageNoMediaFolders }}</p>
+      <tv-button v-if="showFolderControls" variant="primary" icon="add" data-testid="local-folder-empty-add" @click="selectFolder">
+        {{ $strings.ButtonNewFolder }}
+      </tv-button>
     </div>
   </div>
 </template>
 
 <script>
 import { AbsFileSystem } from '@/plugins/webos'
-import { Dialog } from '@capacitor/dialog'
 
 export default {
   data() {
     return {
       localFolders: [],
       localLibraryItems: [],
-      newFolderMediaType: null,
+      newFolderMediaType: 'book',
       mediaTypeItems: [
         {
           value: 'book',
@@ -64,6 +82,24 @@ export default {
   computed: {
     isIos() {
       return this.$platform === 'ios'
+    },
+    totalLocalMediaSize() {
+      return this.localLibraryItems.reduce((total, item) => {
+        const files = item.localFiles || []
+        return total + files.reduce((sum, file) => sum + (file.size || 0), 0)
+      }, 0)
+    },
+    localFoldersSummary() {
+      const folderLabel = this.localFolders.length === 1 ? 'folder' : 'folders'
+      const total = this.totalLocalMediaSize ? `${this.$bytesPretty(this.totalLocalMediaSize)} total` : 'No downloads yet'
+      return `${this.localFolders.length} ${folderLabel} · ${total}`
+    },
+    showFolderControls() {
+      return !this.isAndroid10OrBelow || this.overrideFolderRestriction
+    },
+    newFolderMediaTypeLabel() {
+      const selected = this.mediaTypeItems.find((item) => item.value === this.newFolderMediaType)
+      return selected ? selected.text : this.$strings.LabelSelectMediaType
     }
   },
   methods: {
@@ -93,15 +129,26 @@ export default {
         this.$toast.success('Folder permission success')
       }
     },
-    async showLocalFolderMoreInfo() {
-      const confirmResult = await Dialog.confirm({
-        title: this.$strings.HeaderLocalFolders,
-        message: this.$strings.MessageLocalFolderDescription,
-        cancelButtonTitle: 'View More'
-      })
-      if (!confirmResult.value) {
-        window.open('https://www.audiobookshelf.org/guides/android_app_shared_storage', '_blank')
-      }
+    folderItems(folder) {
+      return this.localLibraryItems.filter((item) => item.folderId === folder.id)
+    },
+    folderSize(folder) {
+      return this.folderItems(folder).reduce((total, item) => {
+        const files = item.localFiles || []
+        return total + files.reduce((sum, file) => sum + (file.size || 0), 0)
+      }, 0)
+    },
+    folderSummary(folder) {
+      const count = this.folderItems(folder).length
+      const itemLabel = count === 1 ? 'item' : 'items'
+      const size = this.folderSize(folder)
+      const mediaLabel = folder.mediaType === 'podcast' ? 'Podcasts' : folder.mediaType === 'ebook' ? 'Ebooks' : 'Audiobooks'
+      return `${count} ${itemLabel} · ${size ? this.$bytesPretty(size) : mediaLabel}`
+    },
+    folderAccentColor(folder, index) {
+      if (folder.mediaType === 'podcast') return '#399cdb'
+      if (folder.mediaType === 'ebook') return '#e87e1d'
+      return ['#1aa58e', '#20bea3', '#ef483d', '#1ad691'][index % 4]
     },
     async init() {
       const androidSdkVersion = await this.$getAndroidSDKVersion()
@@ -117,3 +164,163 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.bb-tv-local-media-page {
+  width: 100%;
+  height: 100%;
+  padding: 32px 48px 80px;
+  overflow: hidden;
+  background: #232323;
+  color: #e6edf3;
+}
+
+.bb-tv-local-media-header {
+  display: flex;
+  width: 1824px;
+  height: 60px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.bb-tv-local-media-header h1 {
+  width: 217px;
+  height: 30px;
+  margin: 0;
+  color: #e6edf3;
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.bb-tv-local-media-header p {
+  height: 18px;
+  margin: 12px 0 0;
+  color: #a0a6ac;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 400;
+}
+
+.bb-tv-local-folder-grid {
+  display: grid;
+  width: 1824px;
+  height: 800px;
+  margin-top: 32px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 140px;
+  gap: 20px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.bb-tv-local-folder-grid::-webkit-scrollbar {
+  display: none;
+}
+
+.bb-tv-local-folder-card {
+  display: flex;
+  width: 100%;
+  height: 140px;
+  align-items: center;
+  gap: 20px;
+  padding: 24px;
+  border: 0;
+  border-radius: 8px;
+  background: #2f3030;
+  color: #e6edf3;
+  outline: none;
+  text-align: left;
+  overflow: hidden;
+}
+
+.bb-tv-local-folder-card-action {
+  cursor: pointer;
+}
+
+.bb-tv-local-folder-swatch {
+  display: flex;
+  width: 80px;
+  height: 80px;
+  flex: 0 0 80px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.bb-tv-local-folder-swatch .material-symbols {
+  font-size: 38px;
+}
+
+.bb-tv-local-folder-swatch-add {
+  background: #383838;
+  color: #1ad691;
+}
+
+.bb-tv-local-folder-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bb-tv-local-folder-name {
+  overflow: hidden;
+  color: #e6edf3;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bb-tv-local-folder-meta {
+  overflow: hidden;
+  color: #a0a6ac;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bb-tv-local-folder-chevron {
+  width: 32px;
+  flex: 0 0 32px;
+  color: #a0a6ac;
+  font-size: 32px;
+  line-height: 38px;
+}
+
+.bb-tv-local-folder-card:focus,
+.bb-tv-local-folder-card.webos-focused {
+  box-shadow: inset 0 0 0 3px #1ad691, 0 0 0 5px rgba(26, 214, 145, 0.18);
+  transform: none !important;
+}
+
+.bb-tv-local-media-empty {
+  display: flex;
+  width: 1824px;
+  height: 220px;
+  margin-top: 32px;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  border-radius: 8px;
+  background: #2f3030;
+  color: #a0a6ac;
+}
+
+.bb-tv-local-media-empty .material-symbols {
+  font-size: 32px;
+}
+
+.bb-tv-local-media-empty p {
+  margin: 0;
+  font-size: 18px;
+  line-height: 23px;
+}
+</style>

@@ -1,5 +1,5 @@
 <template>
-  <bookshelf-lazy-bookshelf page="collections" />
+  <bookshelf-tv-entity-list kind="collections" />
 </template>
 
 <script>

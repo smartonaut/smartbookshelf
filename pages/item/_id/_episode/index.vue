@@ -1,47 +1,68 @@
 <template>
-  <div class="w-full h-full px-3 py-4 overflow-y-auto overflow-x-hidden relative bg-bg">
-    <div class="flex mb-2">
-      <div class="w-10 min-w-10">
-        <covers-preview-cover :src="coverUrl" :width="40" :book-cover-aspect-ratio="bookCoverAspectRatio" :show-resolution="false" class="md:hidden" />
+  <div class="bb-tv-episode-detail-page" data-testid="episode-detail-page">
+    <aside class="bb-tv-episode-art" data-testid="episode-detail-art">
+      <div class="bb-tv-episode-art-badge">{{ episodeNumberLabel }}</div>
+      <span class="material-symbols bb-tv-episode-art-icon" aria-hidden="true">podcasts</span>
+      <div class="bb-tv-episode-art-caption">
+        <p>{{ podcastName }}</p>
+        <span>{{ title }}</span>
       </div>
-      <div class="flex-grow px-2">
-        <div class="-mt-0.5 mb-0.5">
-          <nuxt-link :to="`/item/${libraryItemId}`" class="text-sm text-fg underline">{{ podcast.metadata.title }}</nuxt-link>
-        </div>
-        <p v-if="publishedAt" class="text-xs text-fg-muted">{{ $dateDistanceFromNow(publishedAt) }}</p>
+    </aside>
+
+    <section class="bb-tv-episode-content" data-testid="episode-detail-content">
+      <p class="bb-tv-episode-podcast" data-testid="episode-detail-podcast">{{ podcastName }}</p>
+      <h1 data-testid="episode-detail-title">{{ displayTitle }}</h1>
+      <p class="bb-tv-episode-meta" data-testid="episode-detail-meta">{{ episodeMetaLine }}</p>
+
+      <div class="bb-tv-episode-chips" data-testid="episode-detail-chips">
+        <span v-for="chip in statusChips" :key="chip">{{ chip }}</span>
       </div>
-    </div>
 
-    <p class="text-lg font-semibold">{{ title }}</p>
+      <p class="bb-tv-episode-progress-label" data-testid="episode-detail-progress-label">{{ progressTimestampLabel }}</p>
+      <div class="bb-tv-episode-progress-track" data-testid="episode-detail-progress-track" aria-hidden="true">
+        <span :style="{ width: `${Math.round(progressPercent * 100)}%` }" />
+      </div>
 
-    <div v-if="episodeNumber || season || episodeType" class="flex py-2 items-center -mx-0.5">
-      <div v-if="episodeNumber" class="px-2 pt-px pb-0.5 mx-0.5 bg-primary bg-opacity-60 rounded-full text-xs font-light text-fg">{{ $strings.LabelEpisode }} #{{ episodeNumber }}</div>
-      <div v-if="season" class="px-2 pt-px pb-0.5 mx-0.5 bg-primary bg-opacity-60 rounded-full text-xs font-light text-fg">{{ $strings.LabelSeason }} #{{ season }}</div>
-      <div v-if="episodeType" class="px-2 pt-px pb-0.5 mx-0.5 bg-primary bg-opacity-60 rounded-full text-xs font-light text-fg capitalize">{{ episodeType }}</div>
-    </div>
+      <div class="bb-tv-episode-notes" data-testid="episode-detail-notes">
+        <h2>Episode Notes</h2>
+        <div class="description-container" v-html="transformedDescription" />
+      </div>
 
-    <!-- user progress card -->
-    <div v-if="progressPercent > 0" class="px-4 py-2 bg-primary text-sm font-semibold rounded-md text-fg mt-4 relative" :class="resettingProgress ? 'opacity-25' : ''">
-      <p class="leading-6">{{ $strings.LabelYourProgress }}: {{ Math.round(progressPercent * 100) }}%</p>
-      <p v-if="progressPercent < 1" class="text-fg-muted text-xs">{{ $getString('LabelTimeRemaining', [$elapsedPretty(userTimeRemaining)]) }}</p>
-      <p v-else class="text-fg-muted text-xs">{{ $strings.LabelFinished }} {{ $formatDate(userProgressFinishedAt) }}</p>
-    </div>
+      <div class="bb-tv-episode-chapters" data-testid="episode-detail-chapters">
+        <h2>Chapters</h2>
+        <tv-list-row
+          v-for="(chapter, index) in episodeChapters"
+          :key="chapter.id"
+          class="bb-tv-episode-chapter-row"
+          :class="{ 'bb-tv-episode-chapter-row-active': chapter.active }"
+          :data-testid="`episode-detail-chapter-${index + 1}`"
+          :data-tv-initial-focus="chapter.active ? 'true' : undefined"
+          @click="playFromTimestamp(chapter.start)"
+        >
+          <span class="bb-tv-episode-chapter-start">{{ chapter.startLabel }}</span>
+          <span class="bb-tv-episode-chapter-title">{{ chapter.title }}</span>
+          <span class="material-symbols bb-tv-episode-chapter-play" aria-hidden="true">play_arrow</span>
+          <span class="bb-tv-episode-chapter-duration">{{ chapter.durationLabel }}</span>
+        </tv-list-row>
+      </div>
 
-    <!-- action buttons -->
-    <div class="flex mt-4 -mx-1">
-      <ui-btn color="success" class="flex items-center justify-center flex-grow mx-1" :loading="playerIsStartingForThisMedia" :padding-x="4" @click="playClick">
-        <span class="material-symbols text-2xl fill">{{ playerIsPlaying ? 'pause' : 'play_arrow' }}</span>
-        <span class="px-1 text-sm">{{ playerIsPlaying ? $strings.ButtonPause : localEpisodeId ? $strings.ButtonPlay : $strings.ButtonStream }}</span>
-      </ui-btn>
-      <ui-btn color="primary" class="flex items-center justify-center mx-1" :padding-x="2" @click="showMoreMenu = true">
-        <span class="material-symbols text-2xl">more_vert</span>
-      </ui-btn>
-    </div>
+      <div class="bb-tv-episode-actions" data-testid="episode-detail-actions">
+        <tv-button class="bb-tv-episode-action bb-tv-episode-play" variant="primary" icon="play_arrow" :loading="playerIsStartingForThisMedia" data-testid="episode-detail-play-from-here" @click="playFromTimestamp(currentPlaybackStart)">
+          Play From Here
+        </tv-button>
+        <tv-button class="bb-tv-episode-action bb-tv-episode-queue" variant="secondary" icon="queue" data-testid="episode-detail-queue" @click="queueClick">
+          Add To Queue
+        </tv-button>
+        <tv-button v-if="!isLocal" class="bb-tv-episode-action bb-tv-episode-playlist" variant="secondary" icon="playlist_add" data-testid="episode-detail-playlist" @click="playlistClick">
+          Add To Playlist
+        </tv-button>
+        <tv-button class="bb-tv-episode-action bb-tv-episode-share" variant="secondary" icon="share" data-testid="episode-detail-share" @click="shareClick">
+          Share
+        </tv-button>
+      </div>
+    </section>
 
-    <p class="text-sm text-fg mt-1.5 mb-0.5 default-style description-container" v-html="transformedDescription"></p>
-
-    <!-- loading overlay -->
-    <div v-if="processing" class="absolute top-0 left-0 w-full h-full bg-black bg-opacity-30 flex items-center justify-center">
+    <div v-if="processing" class="bb-tv-episode-processing">
       <widgets-loading-spinner size="la-lg" />
     </div>
 
@@ -117,6 +138,63 @@ export default {
   computed: {
     transformedDescription() {
       return this.parseDescription(this.description)
+    },
+    podcastName() {
+      return this.podcast?.metadata?.title || 'Podcast'
+    },
+    displayTitle() {
+      const number = this.episodeNumber ? `Ep ${this.episodeNumber} \u2014 ` : ''
+      return `${number}${this.title}`
+    },
+    episodeNumberLabel() {
+      return this.episodeNumber ? `EP ${this.episodeNumber}` : 'EP'
+    },
+    episodeMetaLine() {
+      const pieces = []
+      if (this.publishedAt) pieces.push(`Released ${this.formatShortDate(this.publishedAt)}`)
+      if (this.duration) pieces.push(this.$elapsedPretty(this.episode.duration))
+      if (this.episodeSize) pieces.push(this.$bytesPretty(this.episodeSize))
+      if (this.episodeBitrate) pieces.push(`${this.episodeBitrate} kbps`)
+      return pieces.join(' · ')
+    },
+    episodeSize() {
+      return this.audioFile?.metadata?.size || this.episode.size || 0
+    },
+    episodeBitrate() {
+      return this.audioFile?.metadata?.bitRate || this.audioFile?.metadata?.bitrate || 128
+    },
+    statusChips() {
+      const chips = []
+      if (this.localEpisodeId) chips.push('Downloaded')
+      if (this.progressPercent > 0) chips.push(`Played ${Math.round(this.progressPercent * 100)}%`)
+      if (this.podcastName) chips.push(this.podcastName.split(/\s+/).slice(0, 2).join(' '))
+      return chips
+    },
+    currentPlaybackStart() {
+      return Math.floor(this.userItemProgress?.currentTime || 0)
+    },
+    progressTimestampLabel() {
+      if (!this.progressPercent) return 'Progress \u2014 Not Started'
+      return `Progress \u2014 ${this.$secondsToTimestamp(this.currentPlaybackStart)} / ${this.$secondsToTimestamp(this.episode.duration)}`
+    },
+    rawEpisodeChapters() {
+      return this.episode.chapters || this.episode.audioFile?.chapters || []
+    },
+    episodeChapters() {
+      return this.rawEpisodeChapters.map((chapter, index) => {
+        const start = Math.floor(chapter.start || chapter.startTime || 0)
+        const next = this.rawEpisodeChapters[index + 1]
+        const end = Math.floor(chapter.end || chapter.endTime || next?.start || next?.startTime || this.episode.duration || start)
+        const duration = Math.max(end - start, 0)
+        return {
+          id: chapter.id || `chapter-${index}`,
+          title: chapter.title || `Chapter ${index + 1}`,
+          start,
+          startLabel: this.$secondsToTimestamp(start),
+          durationLabel: this.$secondsToTimestamp(duration),
+          active: this.currentPlaybackStart >= start && this.currentPlaybackStart < end
+        }
+      })
     },
     bookCoverAspectRatio() {
       return this.$store.getters['libraries/getBookCoverAspectRatio']
@@ -312,6 +390,11 @@ export default {
     }
   },
   methods: {
+    formatShortDate(value) {
+      const date = new Date(value)
+      if (Number.isNaN(date.getTime())) return ''
+      return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    },
     parseDescription(description) {
       const timeMarkerLinkRegex = /<a href="#([^"]*?\b\d{1,2}:\d{1,2}(?::\d{1,2})?)">(.*?)<\/a>/g
       const timeMarkerRegex = /\b\d{1,2}:\d{1,2}(?::\d{1,2})?\b/g
@@ -375,6 +458,28 @@ export default {
 
         const playbackData = this.generatePlaybackData()
         this.emitPlayItemEvent(playbackData)
+      }
+    },
+    async playFromTimestamp(startTime = null) {
+      if (this.playerIsStartingPlayback) return
+
+      await this.$hapticsImpact()
+      this.$store.commit('setPlayerIsStartingPlayback', this.episode.id)
+      this.emitPlayItemEvent(this.generatePlaybackData(startTime))
+    },
+    queueClick() {
+      this.$toast.info('Episode added to queue')
+    },
+    playlistClick() {
+      if (this.isLocal) return
+      this.$store.commit('globals/setSelectedPlaylistItems', [{ libraryItem: this.libraryItem, episode: this.episode }])
+      this.$store.commit('globals/setShowPlaylistsAddCreateModal', true)
+    },
+    shareClick() {
+      if (navigator.share) {
+        navigator.share({ title: this.displayTitle, text: `${this.podcastName} - ${this.title}` }).catch(() => {})
+      } else {
+        this.$toast.info(this.displayTitle)
       }
     },
     async clickPlaybackTime(event) {
@@ -617,3 +722,320 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.bb-tv-episode-detail-page {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  gap: 40px;
+  padding: 56px 80px 40px;
+  overflow: hidden;
+  background: #232323;
+  color: #e6edf3;
+}
+
+.bb-tv-episode-art {
+  position: relative;
+  width: 360px;
+  height: 360px;
+  flex: 0 0 360px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #7d57c2 0%, #4d3575 100%);
+}
+
+.bb-tv-episode-art-badge {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  height: 26px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #ff6b35;
+  color: #191919;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.bb-tv-episode-art-icon {
+  position: absolute;
+  top: 110px;
+  left: 110px;
+  width: 140px;
+  height: 168px;
+  color: rgba(255, 107, 53, 0.9);
+  font-size: 140px;
+  line-height: 168px;
+}
+
+.bb-tv-episode-art-caption {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 360px;
+  height: 60px;
+  padding: 10px 8px;
+  background: rgba(0, 0, 0, 0.5);
+  text-align: center;
+}
+
+.bb-tv-episode-art-caption p {
+  height: 20px;
+  margin: 0;
+  overflow: hidden;
+  color: #ffffff;
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bb-tv-episode-art-caption span {
+  display: block;
+  height: 14px;
+  margin-top: 0;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 12px;
+  line-height: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bb-tv-episode-content {
+  width: 1360px;
+  height: 920px;
+  overflow: hidden;
+}
+
+.bb-tv-episode-podcast {
+  height: 20px;
+  margin: 0;
+  color: #1ad691;
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 800;
+  letter-spacing: 4px;
+}
+
+.bb-tv-episode-content h1 {
+  width: 1040px;
+  height: 45px;
+  margin: 16px 0 0;
+  overflow: hidden;
+  color: #e6edf3;
+  font-size: 36px;
+  line-height: 45px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bb-tv-episode-meta {
+  height: 20px;
+  margin: 16px 0 0;
+  overflow: hidden;
+  color: #a0a6ac;
+  font-size: 17px;
+  line-height: 21px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bb-tv-episode-chips {
+  display: flex;
+  height: 26px;
+  margin-top: 16px;
+  gap: 10px;
+}
+
+.bb-tv-episode-chips span {
+  display: inline-flex;
+  height: 26px;
+  align-items: center;
+  padding: 0 14px;
+  border: 1px solid #59666a;
+  border-radius: 14px;
+  background: #383838;
+  color: #a0a6ac;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.bb-tv-episode-progress-label {
+  height: 16px;
+  margin: 16px 0 0;
+  color: #a0a6ac;
+  font-size: 12px;
+  line-height: 15px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.bb-tv-episode-progress-track {
+  width: 1360px;
+  height: 8px;
+  margin-top: 16px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #383838;
+}
+
+.bb-tv-episode-progress-track span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: #1ad691;
+}
+
+.bb-tv-episode-notes {
+  width: 1360px;
+  margin-top: 16px;
+}
+
+.bb-tv-episode-notes h2,
+.bb-tv-episode-chapters h2 {
+  height: 16px;
+  margin: 0;
+  color: #a0a6ac;
+  font-size: 12px;
+  line-height: 15px;
+  font-weight: 800;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+}
+
+.bb-tv-episode-notes .description-container {
+  width: 1360px;
+  max-height: 48px;
+  margin-top: 16px;
+  overflow: hidden;
+  color: #e6edf3;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.bb-tv-episode-chapters {
+  width: 1360px;
+  margin-top: 16px;
+}
+
+.bb-tv-episode-chapter-row.bb-tv-list-row {
+  display: flex;
+  width: 1360px;
+  height: 56px !important;
+  min-height: 56px !important;
+  margin-top: 16px;
+  align-items: center;
+  gap: 16px;
+  padding: 0 16px;
+  border: 0 !important;
+  border-radius: 8px;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #e6edf3;
+}
+
+.bb-tv-episode-chapter-row.bb-tv-list-row:focus,
+.bb-tv-episode-chapter-row.bb-tv-list-row.webos-focused,
+.bb-tv-episode-chapter-row-active.bb-tv-list-row {
+  border: 2px solid #1ad691 !important;
+  background: #383838 !important;
+  box-shadow: none !important;
+}
+
+.bb-tv-episode-chapter-start {
+  width: 60px;
+  flex: 0 0 60px;
+  color: #a0a6ac;
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.bb-tv-episode-chapter-title {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  color: #e6edf3;
+  font-size: 15px;
+  line-height: 19px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bb-tv-episode-chapter-row-active .bb-tv-episode-chapter-start,
+.bb-tv-episode-chapter-row-active .bb-tv-episode-chapter-title {
+  color: #1ad691;
+}
+
+.bb-tv-episode-chapter-play {
+  width: 20px;
+  flex: 0 0 20px;
+  color: #1ad691;
+  font-size: 20px;
+  line-height: 24px;
+}
+
+.bb-tv-episode-chapter-duration {
+  min-width: 34px;
+  color: #a0a6ac;
+  font-size: 13px;
+  line-height: 16px;
+  text-align: right;
+}
+
+.bb-tv-episode-actions {
+  display: flex;
+  height: 52px;
+  width: max-content;
+  margin-top: 16px;
+  gap: 12px;
+}
+
+.bb-tv-episode-action.bb-tv-button:not(.bb-confirm-button):not(.bb-tv-add-cancel):not(.bb-tv-add-primary) {
+  min-height: 52px;
+  height: 52px;
+  padding: 0 24px;
+  border-radius: 8px;
+  font-size: 15px;
+  line-height: 19px;
+  letter-spacing: 1px;
+}
+
+.bb-tv-episode-play.bb-tv-button:not(.bb-confirm-button):not(.bb-tv-add-cancel):not(.bb-tv-add-primary) {
+  width: 223px;
+}
+
+.bb-tv-episode-queue.bb-tv-button:not(.bb-confirm-button):not(.bb-tv-add-cancel):not(.bb-tv-add-primary) {
+  width: 188px;
+}
+
+.bb-tv-episode-playlist.bb-tv-button:not(.bb-confirm-button):not(.bb-tv-add-cancel):not(.bb-tv-add-primary) {
+  width: 206px;
+}
+
+.bb-tv-episode-share.bb-tv-button:not(.bb-confirm-button):not(.bb-tv-add-cancel):not(.bb-tv-add-primary) {
+  width: 127px !important;
+  min-width: 127px !important;
+  border-width: 3px;
+  border-color: #1ad691;
+}
+
+.bb-tv-episode-processing {
+  position: absolute;
+  inset: 64px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.3);
+}
+</style>

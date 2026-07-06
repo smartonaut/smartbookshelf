@@ -1,7 +1,7 @@
 <template>
-  <div class="w-full h-full">
+  <div class="w-full h-full bb-bookshelf-shell" :class="shellClass">
     <home-bookshelf-toolbar v-show="!hideToolbar" />
-    <div id="bookshelf-wrapper" class="main-content overflow-y-auto overflow-x-hidden relative" :class="hideToolbar ? 'no-toolbar' : ''">
+    <div id="bookshelf-wrapper" class="main-content overflow-y-auto overflow-x-hidden relative" :class="contentClasses">
       <nuxt-child />
     </div>
   </div>
@@ -13,8 +13,16 @@ export default {
     return {}
   },
   computed: {
+    shellClass() {
+      return this.isAuthors ? 'bb-bookshelf-shell--authors' : ''
+    },
+    contentClasses() {
+      return {
+        'no-toolbar': this.hideToolbar
+      }
+    },
     hideToolbar() {
-      return this.isLatest || this.isPodcastSearch
+      return this.isLatest || this.isPodcastSearch || this.isEntityListRoute
     },
     isHome() {
       return this.$route.name === 'bookshelf'
@@ -24,6 +32,12 @@ export default {
     },
     isPodcastSearch() {
       return this.$route.name === 'bookshelf-add-podcast'
+    },
+    isAuthors() {
+      return this.$route.name === 'bookshelf-authors'
+    },
+    isEntityListRoute() {
+      return ['bookshelf-collections', 'bookshelf-playlists', 'bookshelf-series'].includes(this.$route.name)
     }
   }
 }
@@ -61,5 +75,11 @@ html[data-platform='tizen'] .main-content.no-toolbar {
   height: 100%;
   max-height: 100%;
   min-height: 100%;
+}
+html[data-platform='webos'] .bb-bookshelf-shell--authors .main-content,
+html[data-platform='tizen'] .bb-bookshelf-shell--authors .main-content {
+  height: calc(100% - 92px);
+  max-height: calc(100% - 92px);
+  min-height: calc(100% - 92px);
 }
 </style>

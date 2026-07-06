@@ -38,7 +38,7 @@
     </div>
 
     <div class="bb-tv-topbar-actions">
-      <nuxt-link v-if="user" class="bb-tv-icon-btn" to="/search" aria-label="Search">
+      <nuxt-link v-if="user" class="bb-tv-icon-btn" :class="{ 'bb-tv-icon-btn-active': isRouteActive('/search') }" to="/search" aria-label="Search">
         <span class="material-symbols">search</span>
       </nuxt-link>
 
@@ -46,15 +46,21 @@
         <span class="material-symbols">notifications</span>
       </button>
 
-      <nuxt-link v-if="user" class="bb-tv-icon-btn" to="/account" aria-label="Account">
+      <nuxt-link v-if="user" class="bb-tv-icon-btn" :class="{ 'bb-tv-icon-btn-active': isRouteActive('/account') }" to="/account" aria-label="Account">
         <span class="material-symbols">person</span>
       </nuxt-link>
 
-      <nuxt-link v-else class="bb-tv-icon-btn" to="/connect" aria-label="Connect">
+      <nuxt-link v-else class="bb-tv-icon-btn" :class="{ 'bb-tv-icon-btn-active': isRouteActive('/connect') }" to="/connect" aria-label="Connect">
         <span class="material-symbols">cloud</span>
       </nuxt-link>
 
-      <button type="button" aria-label="Toggle navigation" class="bb-tv-icon-btn bb-tv-icon-btn-primary" @click="clickShowSideDrawer">
+      <button
+        type="button"
+        aria-label="Toggle navigation"
+        class="bb-tv-icon-btn bb-tv-icon-btn-primary"
+        :class="{ 'bb-tv-icon-btn-menu-open': showSideDrawer }"
+        @click="clickShowSideDrawer"
+      >
         <span class="material-symbols">{{ showSideDrawer ? 'menu_open' : 'menu' }}</span>
       </button>
     </div>
@@ -106,7 +112,7 @@ export default {
     },
     isTopLevelLibrarySurface() {
       const routeName = this.$route.name || ''
-      return routeName.startsWith('bookshelf') || routeName === 'downloads'
+      return ['bookshelf', 'bookshelf-library', 'bookshelf-latest', 'bookshelf-series', 'bookshelf-collections', 'bookshelf-authors', 'bookshelf-playlists', 'downloads', 'localMedia-folders'].includes(routeName)
     },
     showLibrarySwitcher() {
       return !!this.user && this.isTopLevelLibrarySurface
@@ -120,6 +126,7 @@ export default {
       if (routeName === 'bookshelf-authors') return this.$strings.ButtonAuthors || 'Authors'
       if (routeName === 'bookshelf-playlists') return this.$strings.ButtonPlaylists || 'Playlists'
       if (routeName === 'bookshelf-latest') return this.$strings.ButtonLatest || 'Latest'
+      if (routeName === 'bookshelf-add-podcast') return 'Add Podcast'
       if (routeName === 'search') return this.$strings.ButtonSearch || 'Search'
       if (routeName === 'settings') return this.$strings.HeaderSettings || 'Settings'
       if (routeName === 'stats') return this.$strings.ButtonUserStats || 'Stats'
@@ -141,6 +148,9 @@ export default {
     }
   },
   methods: {
+    isRouteActive(path) {
+      return this.$route.path === path || this.$route.path.startsWith(path + '/')
+    },
     castClick() {
       if (this.$store.getters['getIsCurrentSessionLocal']) {
         this.$eventBus.$emit('cast-local-item')
@@ -351,9 +361,13 @@ export default {
 }
 
 .bb-tv-icon-btn-primary {
+  width: 54px;
+}
+
+.bb-tv-icon-btn-active,
+.bb-tv-icon-btn-menu-open {
   color: #111315;
   background: #1ad691;
-  width: 54px;
 }
 
 .bb-tv-back-btn {

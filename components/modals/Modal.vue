@@ -84,6 +84,7 @@ export default {
       this.$store.commit('globals/setIsModalOpen', true)
 
       document.body.appendChild(this.el)
+      this.$nextTick(() => this.focusInitialElement())
       setTimeout(() => {
         this.content.style.transform = 'scale(1)'
       }, 10)
@@ -130,6 +131,7 @@ export default {
     this.content.style.transition = 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)'
     this.el.style.opacity = 1
     this.el.remove()
+    if (this.show) this.setShow()
   },
   beforeDestroy() {
     this.$eventBus.$off('close-modal', this.closeModalEvt)

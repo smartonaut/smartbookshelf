@@ -44,7 +44,7 @@ test.describe('Connect page', () => {
     expect(active.proxyFocused).toBe(true)
   })
 
-  test('enter on a focused text field opens the TV on-screen keyboard', async ({ page }) => {
+  test('enter on a focused text field uses the native TV input', async ({ page }) => {
     await activateTV(page)
     await page.goto('/#/connect')
     await page.waitForTimeout(450)
@@ -54,17 +54,13 @@ test.describe('Connect page', () => {
 
     await page.keyboard.press('Enter')
 
-    const modal = page.locator('[data-testid="tv-keyboard-modal"]')
-    await expect(modal).toBeVisible()
-    await expect(page.locator('#connect-address')).not.toBeFocused()
-    await expect(page.locator('[data-testid="tv-keyboard-key-1"]')).toBeFocused()
+    await expect(page.locator('[data-testid="tv-keyboard-modal"]')).toHaveCount(0)
+    await expect(page.locator('#connect-address')).toBeFocused()
 
-    await page.locator('[data-testid="tv-keyboard-key-1"]').click()
-    await page.locator('[data-testid="tv-keyboard-key-2"]').click()
+    await page.keyboard.type('12')
     await expect(page.locator('#connect-address')).toHaveValue('12')
 
-    await page.locator('[data-testid="tv-keyboard-key-done"]').click()
-    await expect(modal).toHaveCount(0)
+    await page.keyboard.press('Escape')
     await expect(page.locator('#connect-address')).not.toBeFocused()
     const active = await page.evaluate(() => ({
       tag: document.activeElement?.tagName,
@@ -110,7 +106,8 @@ test.describe('Connect page', () => {
     await expect(page.locator('[data-testid="tv-keyboard-modal"]')).toHaveCount(0)
 
     await page.keyboard.press('Enter')
-    await expect(page.locator('[data-testid="tv-keyboard-modal"]')).toBeVisible()
+    await expect(page.locator('[data-testid="tv-keyboard-modal"]')).toHaveCount(0)
+    await expect(page.locator('#connect-address')).toBeFocused()
   })
 
   test('auto-resumes the previously active saved session', async ({ page }) => {

@@ -10,6 +10,8 @@ class TVRemoteHandler {
     this._upHoldTimer = null
     this._initialFocusTimer = null
     this._tizenKeysRegistered = false
+    this.routeHistory = []
+    this._suppressNextRouteRecord = false
   }
 
   log(...args) {
@@ -289,6 +291,12 @@ class TVRemoteHandler {
       return
     }
 
+    const directedTarget = this._getDirectedTarget(current, direction, root)
+    if (directedTarget) {
+      this.setFocus(directedTarget)
+      return
+    }
+
     const appbar = document.getElementById('appbar')
     const currentInAppbar = appbar && appbar.contains(current)
     // On a single Up press, don't jump from content into the appbar while there
@@ -315,6 +323,20 @@ class TVRemoteHandler {
     if (best) this.setFocus(best)
     else if (direction === 'left' || direction === 'right') this.setFocus(current)
     else this._scrollInDirection(direction)
+  }
+
+  _getDirectedTarget(current, direction, root = null) {
+    const attr = `data-tv-${direction}-target`
+    const selector = current?.getAttribute?.(attr)
+    if (!selector) return null
+    const scope = root || document
+    const target = scope.querySelector(selector) || document.querySelector(selector)
+    if (!target || target === current) return null
+    const style = window.getComputedStyle(target)
+    if (style.display === 'none' || style.visibility === 'hidden') return null
+    const rect = target.getBoundingClientRect()
+    if (rect.width <= 0 || rect.height <= 0) return null
+    return target
   }
 
   _cycleCollapsedDropdown(direction) {
@@ -567,42 +589,122 @@ class TVRemoteHandler {
     }
   }
 
+  _closeOpenDropdown() {
+    const trigger = Array.from(document.querySelectorAll('.bb-dropdown-trigger[aria-expanded="true"]')).find((el) => {
+      const style = window.getComputedStyle(el)
+      const rect = el.getBoundingClientRect()
+      return style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.height > 0
+    })
+    if (!trigger) return false
+
+    trigger.click()
+    this.setFocus(trigger)
+    return true
+  }
+
+  _hasVisibleModal() {
+    return !!this._getOpenModalRoot()
+  }
+
+  _closeOpenModal() {
+    const modalRoot = this._getOpenModalRoot()
+    if (!modalRoot) return false
+
+    window.$nuxt?.$eventBus?.$emit('close-modal')
+
+    if (modalRoot.classList.contains('bb-tv-modal-shell')) {
+      modalRoot.dispatchEvent(new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true
+      }))
+    }
+
+    return true
+  }
+
+  _currentRoutePath(router) {
+    if (router?.currentRoute?.path) return router.currentRoute.path
+    const hashPath = window.location.hash.replace(/^#/, '').split('?')[0]
+    return hashPath || window.location.pathname || '/'
+  }
+
+  _currentRouteFullPath(router) {
+    if (router?.currentRoute?.fullPath) return router.currentRoute.fullPath
+    return this._currentRoutePath(router)
+  }
+
+  rememberRoute(route) {
+    if (this._suppressNextRouteRecord) {
+      this._suppressNextRouteRecord = false
+      return
+    }
+    const fullPath = route?.fullPath || route?.path || this._currentRouteFullPath(window.$nuxt?.$router)
+    if (!fullPath || this.routeHistory[this.routeHistory.length - 1] === fullPath) return
+    this.routeHistory.push(fullPath)
+    if (this.routeHistory.length > 50) this.routeHistory.shift()
+  }
+
+  _rootRoutePath(store) {
+    return store?.state?.user?.serverConnectionConfig ? '/bookshelf' : '/connect'
+  }
+
+  _isRootRoute(path, store) {
+    const rootPath = this._rootRoutePath(store)
+    return path === rootPath || path === '/' || path === ''
+  }
+
+  _navigateBackOrExit() {
+    const store = window.$nuxt?.$store
+    const router = window.$nuxt?.$router
+    const path = this._currentRoutePath(router)
+
+    if (router && !this._isRootRoute(path, store)) {
+      const currentFullPath = this._currentRouteFullPath(router)
+      while (this.routeHistory.length && this.routeHistory[this.routeHistory.length - 1] === currentFullPath) {
+        this.routeHistory.pop()
+      }
+      const target = this.routeHistory[this.routeHistory.length - 1] || this._rootRoutePath(store)
+      this.routeHistory = target ? [target] : []
+      this._suppressNextRouteRecord = true
+      router.replace(target)
+      return
+    }
+
+    this.emitMediaKey('back')
+  }
+
   handleBack() {
     const store = window.$nuxt?.$store
-    // 1. Dismiss the side drawer overlay first if it's open — an open overlay
+    // 1. Collapse lightweight dropdowns before treating Back as navigation.
+    if (this._closeOpenDropdown()) return
+
+    // 2. Dismiss the side drawer overlay first if it's open — an open overlay
     // should always be the first thing Back closes, never a navigation.
     if (store?.state.showSideDrawer) {
       store.commit('setShowSideDrawer', false)
       return
     }
-    // 2. Close the ebook reader if open — it has no .modal class so the DOM
+    // 3. Close the ebook reader if open — it has no .modal class so the DOM
     // check below would miss it.
     if (store?.state.showReader) {
       window.$nuxt?.$eventBus?.$emit('close-ebook')
       return
     }
-    // 3. Close any open modal. Check both the Vuex flag and any visible .modal
+    // 4. Close any open modal. Check both the Vuex flag and any visible modal
     // overlay in the DOM, since not every modal variant flips the flag.
-    const hasVisibleModal = Array.from(document.querySelectorAll('.modal')).some((m) => {
-      const s = window.getComputedStyle(m)
-      return s.opacity !== '0' && s.display !== 'none' && s.visibility !== 'hidden'
-    })
-    if (store?.state.globals?.isModalOpen || hasVisibleModal) {
+    if (store?.state.globals?.isModalOpen || this._hasVisibleModal()) {
+      if (this._closeOpenModal()) return
       window.$nuxt?.$eventBus?.$emit('close-modal')
       return
     }
-    // 4. Collapse the fullscreen player to the mini player before leaving the page
+    // 5. Collapse the fullscreen player to the mini player before leaving the page.
     if (store?.state.playerIsFullscreen) {
       window.$nuxt?.$eventBus?.$emit('minimize-player')
       return
     }
-    // 5. Otherwise navigate back
-    const router = window.$nuxt?.$router
-    if (router && window.history.length > 1) {
-      router.back()
-    } else {
-      this.emitMediaKey('back')
-    }
+    // 6. Otherwise navigate back until root; root Back is the exit-app affordance.
+    this._navigateBackOrExit()
   }
 
   emitMediaKey(action) {
@@ -739,6 +841,8 @@ class TVRemoteHandler {
     })
     const pool = content.length ? content : all
     if (!pool.length) return null
+    const preferred = pool.find((el) => el.hasAttribute('data-tv-initial-focus'))
+    if (preferred) return this.setFocus(preferred)
     const topmost = pool.reduce((best, el) => {
       return el.getBoundingClientRect().top < best.getBoundingClientRect().top ? el : best
     })
@@ -761,10 +865,12 @@ const tvRemote = new TVRemoteHandler()
 export default ({ app }, inject) => {
   tvRemote.init()
   inject('tvRemote', tvRemote)
+  tvRemote.rememberRoute(app.router.currentRoute)
 
   // Auto-focus the first interactive element on each route change so D-pad
   // navigation always has a known starting point on every page.
-  app.router.afterEach(() => {
+  app.router.afterEach((to) => {
+    tvRemote.rememberRoute(to)
     // Clear held-key state so timers/scroll from old page don't carry over
     tvRemote._heldKeys.clear()
     if (tvRemote._upHoldTimer) {

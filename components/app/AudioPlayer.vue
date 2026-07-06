@@ -21,7 +21,16 @@
         <p class="tv-screensaver-time" data-testid="screensaver-time">{{ screensaverTimeLabel }}</p>
         <p class="tv-screensaver-date" data-testid="screensaver-date">{{ screensaverDateLabel }}</p>
         <div class="tv-screensaver-cover" data-testid="screensaver-cover" aria-hidden="true">
-          <span class="material-symbols tv-screensaver-cover-icon">auto_stories</span>
+          <img
+            v-if="screensaverCoverUrl && !screensaverCoverFailed"
+            class="tv-screensaver-cover-image"
+            data-testid="screensaver-cover-image"
+            :src="screensaverCoverUrl"
+            alt=""
+            @error="screensaverCoverFailed = true"
+            @load="screensaverCoverFailed = false"
+          />
+          <span v-else class="material-symbols tv-screensaver-cover-icon">auto_stories</span>
           <div class="tv-screensaver-cover-footer">
             <p class="tv-screensaver-cover-title">{{ title }}</p>
             <p class="tv-screensaver-cover-author">{{ authorName }}</p>
@@ -232,6 +241,7 @@ export default {
       titleMarquee: null,
       isRefreshingUI: false,
       showScreensaver: false,
+      screensaverCoverFailed: false,
       screensaverTimer: null,
       screensaverClockTimer: null,
       screensaverNow: new Date(),
@@ -246,6 +256,7 @@ export default {
       this.syncScreensaverTimer()
     },
     playbackSession() {
+      this.screensaverCoverFailed = false
       this.syncScreensaverTimer()
     },
     isPlaying() {
@@ -402,6 +413,12 @@ export default {
       var localItemCover = this.localLibraryItem?.coverContentUrl || null
       if (localItemCover) return Capacitor.convertFileSrc(localItemCover)
       return null
+    },
+    screensaverCoverUrl() {
+      if (this.localLibraryItemCoverSrc) return this.localLibraryItemCoverSrc
+      if (!this.libraryItem) return ''
+      const url = this.$store.getters['globals/getLibraryItemCoverSrc'](this.libraryItem, '', true)
+      return url || ''
     },
     playMethod() {
       return this.playbackSession?.playMethod || 0
@@ -1597,6 +1614,7 @@ html[data-platform='tizen'] .fullscreen .tv-screensaver-cover {
 html[data-platform='webos'] .fullscreen .tv-screensaver-cover-icon,
 html[data-platform='tizen'] .fullscreen .tv-screensaver-cover-icon {
   position: absolute;
+  z-index: 1;
   top: 120px;
   left: 120px;
   width: 120px;
@@ -1606,9 +1624,20 @@ html[data-platform='tizen'] .fullscreen .tv-screensaver-cover-icon {
   line-height: 144px;
 }
 
+html[data-platform='webos'] .fullscreen .tv-screensaver-cover-image,
+html[data-platform='tizen'] .fullscreen .tv-screensaver-cover-image {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 html[data-platform='webos'] .fullscreen .tv-screensaver-cover-footer,
 html[data-platform='tizen'] .fullscreen .tv-screensaver-cover-footer {
   position: absolute;
+  z-index: 2;
   bottom: 0;
   left: 0;
   width: 360px;

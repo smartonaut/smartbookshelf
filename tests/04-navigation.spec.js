@@ -37,22 +37,16 @@ test.describe('TVRemoteHandler keyboard navigation', () => {
     await expect(page).toHaveURL(/\/bookshelf/)
   })
 
-  test('Escape key emits webos-media-key back event when no history is available', async ({ page }) => {
-    // Use a fresh page with no history so back() falls through to emitMediaKey
-    await page.goto('/#/bookshelf')
+  test('Back key emits webos-media-key back event on the unauthenticated root', async ({ page }) => {
+    await page.goto('/#/connect')
     await page.waitForLoadState('domcontentloaded')
 
-    // Override history.length to simulate no back history
     const eventFired = await page.evaluate(() => {
       return new Promise((resolve) => {
         window.addEventListener('webos-media-key', (e) => {
           if (e.detail.action === 'back') resolve(true)
         })
-        // Temporarily mock history.length = 1 so handleBack emits instead of navigating
-        const origLength = Object.getOwnPropertyDescriptor(window.history, 'length')
-        Object.defineProperty(window.history, 'length', { get: () => 1, configurable: true })
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'XF86Back', bubbles: true }))
-        if (origLength) Object.defineProperty(window.history, 'length', origLength)
         setTimeout(() => resolve(false), 500)
       })
     })

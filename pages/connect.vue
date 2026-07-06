@@ -91,7 +91,6 @@
                 @blur="endEditing('address')"
                 @keydown.enter.prevent="finishEditing('address')"
                 @keydown.esc.prevent="finishEditing('address')"
-                @keydown.stop
               />
             </div>
             <p v-if="addressError" class="bb-connect-field-error">{{ addressError }}</p>
@@ -129,7 +128,6 @@
                   @blur="endEditing('username')"
                   @keydown.enter.prevent="finishEditing('username')"
                   @keydown.esc.prevent="finishEditing('username')"
-                  @keydown.stop
                 />
               </div>
             </div>
@@ -162,7 +160,6 @@
                   @blur="endEditing('password')"
                   @keydown.enter.prevent="finishEditing('password')"
                   @keydown.esc.prevent="finishEditing('password')"
-                  @keydown.stop
                 />
               </div>
             </div>
@@ -196,17 +193,6 @@
       <!-- Footer -->
       <p class="bb-connect-footer" data-testid="connect-footer">v{{ $config.version }} · <a href="https://github.com/advplyr/audiobookshelf" target="_blank" rel="noopener">Follow on GitHub</a></p>
     </div>
-
-    <tv-on-screen-keyboard
-      v-if="keyboardField"
-      :field-label="keyboardFieldLabel"
-      :value="keyboardText"
-      :password="keyboardField === 'password'"
-      :suggestions="keyboardSuggestions"
-      @input="updateKeyboardValue"
-      @confirm="finishKeyboardEditing"
-      @close="cancelKeyboardEditing"
-    />
   </div>
 </template>
 
@@ -229,27 +215,7 @@ export default {
       errorMessage: '',
       savedServers: [],
       focusedServerId: null,
-      deviceData: null,
-      keyboardField: null
-    }
-  },
-  computed: {
-    isTvPlatform() {
-      if (['webos', 'tizen'].includes(this.$platform)) return true
-      return ['webos', 'tizen'].includes(document.documentElement.dataset.platform)
-    },
-    keyboardFieldLabel() {
-      if (this.keyboardField === 'address') return 'Server Address'
-      if (this.keyboardField === 'username') return 'Username'
-      if (this.keyboardField === 'password') return 'Password'
-      return 'Text'
-    },
-    keyboardText() {
-      return this.keyboardField ? this[this.keyboardField] || '' : ''
-    },
-    keyboardSuggestions() {
-      if (this.keyboardField !== 'address') return []
-      return ['100', '101', '102', '192', '255']
+      deviceData: null
     }
   },
   async mounted() {
@@ -315,10 +281,6 @@ export default {
       })
     },
     activateInput(field) {
-      if (this.isTvPlatform) {
-        this.openKeyboard(field)
-        return
-      }
       this.focusedField = field
       this.editingField = field
       this.$nextTick(() => {
@@ -343,27 +305,6 @@ export default {
       this.$nextTick(() => {
         if (this.$tvRemote && control) this.$tvRemote.setFocus(control)
       })
-    },
-    openKeyboard(field) {
-      this.focusedField = field
-      this.editingField = field
-      this.keyboardField = field
-    },
-    updateKeyboardValue(value) {
-      if (!this.keyboardField) return
-      this[this.keyboardField] = value
-    },
-    finishKeyboardEditing() {
-      const field = this.keyboardField
-      if (!field) return
-      this.keyboardField = null
-      this.finishEditing(field)
-    },
-    cancelKeyboardEditing() {
-      const field = this.keyboardField
-      if (!field) return
-      this.keyboardField = null
-      this.finishEditing(field)
     },
     async removeServer(server) {
       if (!server?.id) return

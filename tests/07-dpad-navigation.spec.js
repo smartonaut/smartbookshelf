@@ -15,7 +15,7 @@ const { connectToServer, SERVER_CONFIGS } = require('./helpers')
 const ROUTES = require('./routes')
 const nav = require('./nav-helpers')
 const { BOOT, BOOT_ROUTE } = require('./route-boot')
-const { bookItem, hydrateAuthenticatedSessionStore, hydratePlaybackSessionStore, markMockSocketConnected, mockAudiobookshelf, seedAuthenticatedSession, seedConnectPage, seedDownloadsPage, seedLogsPage } = require('./mock-audiobookshelf')
+const { bookItem, hydrateAuthenticatedSessionStore, hydratePlaybackSessionStore, markMockSocketConnected, mockAudiobookshelf, seedAuthenticatedSession, seedConnectPage, seedDownloadingPage, seedDownloadsPage, seedLogsPage } = require('./mock-audiobookshelf')
 
 // ── Tier 1: structural invariants (no server) ──────────────────────────────
 
@@ -204,24 +204,21 @@ test.describe('Figma focus component contracts', () => {
     await expect(row).toHaveAttribute('aria-checked', before === 'true' ? 'false' : 'true')
   })
 
-  test('dropdown cycles closed options and exposes open options to D-pad focus', async ({ page }) => {
-    await BOOT_ROUTE(page, { path: '/#/localMedia/folders', name: 'Local Folders (dropdown focus)', auth: false, local: true })
-    const trigger = page.locator('.bb-dropdown-trigger').first()
-    await expect(trigger).toBeVisible()
+  test('local media grid cards move focus with the D-pad', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/localMedia/folders', name: 'Local Folders (grid focus)', auth: true, local: true })
+    const folderCard = page.locator('[data-testid="local-folder-card-1"]')
+    const addCard = page.locator('[data-testid="local-folder-add-card"]')
+    await expect(folderCard).toBeVisible()
+    await expect(addCard).toBeVisible()
 
-    await focusSelector(page, '.bb-dropdown-trigger')
+    await focusSelector(page, '[data-testid="local-folder-card-1"]')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('local-folder-card-1')
+
     await nav.pressKey(page, 'ArrowRight')
-    await expect(trigger).toContainText('Books')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('local-folder-add-card')
 
-    await nav.pressKey(page, 'Enter')
-    await expect(page.locator('.bb-dropdown-option.webos-focused')).toContainText('Books')
-
-    await nav.pressKey(page, 'ArrowDown')
-    await expect(page.locator('.bb-dropdown-option.webos-focused')).toContainText('Podcasts')
-
-    await nav.pressKey(page, 'Enter')
-    await expect(trigger).toContainText('Podcasts')
-    await expect(page.locator('.bb-dropdown-option:visible')).toHaveCount(0)
+    await nav.pressKey(page, 'ArrowLeft')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('local-folder-card-1')
   })
 
   test('button and list row primitives use the Figma component library focus states', async ({ page }) => {
@@ -323,9 +320,16 @@ test.describe('Figma focus component contracts', () => {
 // ── Tier 2: per-route focusability audit (best-effort server) ──────────────
 
 test.describe('Per-route focusability audit', () => {
+  async function seedLoadedRouteState(page, route) {
+    if (route.name === 'Downloads') await seedDownloadsPage(page)
+    if (route.name === 'Downloading') await seedDownloadingPage(page)
+    if (route.name === 'Logs') await seedLogsPage(page)
+  }
+
   for (const route of ROUTES) {
     test(`${route.name} (${route.path}) — every clickable region is remote-reachable`, async ({ page }) => {
       await BOOT_ROUTE(page, route)
+      await seedLoadedRouteState(page, route)
 
       const orphans = await nav.findUnreachableClickables(page)
       expect(
@@ -337,6 +341,7 @@ test.describe('Per-route focusability audit', () => {
 
     test(`${route.name} (${route.path}) — has focusable content and sets initial focus`, async ({ page }) => {
       await BOOT_ROUTE(page, route)
+      await seedLoadedRouteState(page, route)
 
       const count = await nav.countFocusable(page)
       expect(count).toBeGreaterThanOrEqual(route.minFocusable ?? 1)
@@ -417,6 +422,235 @@ test.describe('Downloads TV navigation', () => {
   })
 })
 
+test.describe('Downloading TV navigation', () => {
+  test('active download rows move by D-pad and open their server item', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/downloading', name: 'Downloading', auth: true, local: true, minFocusable: 3 })
+    await seedDownloadingPage(page)
+    await expect(page.locator('[data-testid="downloading-row-3"]')).toBeVisible()
+
+    await page.waitForFunction(() => document.activeElement?.dataset?.testid === 'downloading-row-1')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('downloading-row-1')
+
+    await page.keyboard.press('ArrowDown')
+    await page.waitForFunction(() => document.activeElement?.dataset?.testid === 'downloading-row-2')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('downloading-row-2')
+
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(/#\/item\/item-2/)
+  })
+})
+
+test.describe('Authors TV navigation', () => {
+  test('toolbar moves into the author grid and opens an author filter', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/bookshelf/authors', name: 'Authors', auth: true, minFocusable: 3 })
+    await expect(page.locator('[data-testid="authors-card-21"]')).toBeVisible()
+
+    await page.evaluate(() => {
+      const sort = document.querySelector('#bookshelf-toolbar .bb-tv-toolbar-chip:nth-of-type(1)')
+      if (!sort) throw new Error('Missing authors sort chip')
+      window.$nuxt?.$tvRemote?.setFocus(sort)
+      if (!window.$nuxt?.$tvRemote) sort.focus()
+    })
+    await page.waitForFunction(() => document.activeElement?.textContent?.includes('Sort:'))
+
+    await nav.pressKey(page, 'ArrowDown')
+    await page.waitForFunction(() => document.activeElement?.dataset?.testid === 'authors-card-1')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('authors-card-1')
+
+    await nav.pressKey(page, 'ArrowRight')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('authors-card-2')
+
+    await nav.pressKey(page, 'ArrowDown')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('authors-card-9')
+
+    await nav.pressKey(page, 'Enter')
+    await expect(page).toHaveURL(/#\/bookshelf\/library\?filter=authors\.YXV0aG9yLTk%3D/)
+  })
+})
+
+test.describe('Bookshelf entity-list TV navigation', () => {
+  async function focusByTestId(page, testId) {
+    await page.evaluate((id) => {
+      const el = document.querySelector(`[data-testid="${id}"]`)
+      if (!el) throw new Error(`Missing focus target: ${id}`)
+      window.$nuxt?.$tvRemote?.setFocus(el)
+      if (!window.$nuxt?.$tvRemote) el.focus()
+    }, testId)
+    await page.waitForTimeout(80)
+  }
+
+  test('collection rows move by D-pad and open collection detail', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/bookshelf/collections', name: 'Collections', auth: true, minFocusable: 5 })
+    await expect(page.locator('[data-testid="collections-row-5"]')).toBeVisible()
+
+    await focusByTestId(page, 'collections-row-1')
+    await nav.pressKey(page, 'ArrowDown')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('collections-row-2')
+
+    await nav.pressKey(page, 'Enter')
+    await expect(page).toHaveURL(/#\/collection\/collection-2/)
+  })
+
+  test('playlist rows move by D-pad and open playlist detail', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/bookshelf/playlists', name: 'Playlists', auth: true, minFocusable: 4 })
+    await expect(page.locator('[data-testid="playlists-row-4"]')).toBeVisible()
+
+    await focusByTestId(page, 'playlists-row-1')
+    await nav.pressKey(page, 'ArrowDown')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('playlists-row-2')
+
+    await nav.pressKey(page, 'Enter')
+    await expect(page).toHaveURL(/#\/playlist\/playlist-2/)
+  })
+
+  test('series rows move by D-pad and open series detail', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/bookshelf/series', name: 'Series', auth: true, minFocusable: 6 })
+    await expect(page.locator('[data-testid="series-row-6"]')).toBeVisible()
+
+    await focusByTestId(page, 'series-row-1')
+    await nav.pressKey(page, 'ArrowDown')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('series-row-2')
+
+    await nav.pressKey(page, 'Enter')
+    await expect(page).toHaveURL(/#\/bookshelf\/series\/series-2/)
+  })
+})
+
+test.describe('Playlist Detail TV navigation', () => {
+  test('active playlist row receives initial focus and opens its item', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/playlist/playlist-2', name: 'Playlist Detail', auth: true, minFocusable: 8 })
+    await expect(page.locator('[data-testid="playlist-detail-row-8"]')).toBeVisible()
+    await page.waitForFunction(() => document.activeElement?.dataset?.testid === 'playlist-detail-row-2')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('playlist-detail-row-2')
+
+    await nav.pressKey(page, 'ArrowDown')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('playlist-detail-row-3')
+
+    await nav.pressKey(page, 'ArrowUp')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('playlist-detail-row-2')
+
+    await nav.pressKey(page, 'Enter')
+    await expect(page).toHaveURL(/#\/item\/road-trip-2/)
+  })
+})
+
+test.describe('Collection Detail TV navigation', () => {
+  test('collection covers move across shelves and open the selected book', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/collection/collection-1', name: 'Collection Detail', auth: true, minFocusable: 12 })
+    await expect(page.locator('[data-testid="collection-cover-12"]')).toBeVisible()
+    await page.waitForFunction(() => document.activeElement?.dataset?.testid === 'collection-cover-1')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('collection-cover-1')
+
+    await nav.pressKey(page, 'ArrowRight')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('collection-cover-2')
+
+    await nav.pressKey(page, 'ArrowDown')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('collection-cover-10')
+
+    await nav.pressKey(page, 'Enter')
+    await expect(page).toHaveURL(/#\/item\/collection-book-10/)
+  })
+})
+
+test.describe('Add Podcast TV navigation', () => {
+  async function focusByTestId(page, testId) {
+    await page.evaluate((id) => {
+      const el = document.querySelector(`[data-testid="${id}"]`)
+      if (!el) throw new Error(`Missing focus target: ${id}`)
+      window.$nuxt?.$tvRemote?.setFocus(el)
+      if (!window.$nuxt?.$tvRemote) el.focus()
+    }, testId)
+    await page.waitForTimeout(80)
+  }
+
+  test('search results and review flow are remote-reachable without keyboard-on-focus', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/bookshelf/add-podcast', name: 'Add Podcast', auth: true, libraryId: 'pod-lib', minFocusable: 5 })
+    await expect(page.locator('[data-testid="add-podcast-result-3"]')).toBeVisible()
+
+    await page.waitForFunction(() => document.activeElement?.dataset?.testid === 'add-podcast-search-input')
+    await expect(page.locator('[data-testid="tv-keyboard-modal"]')).toHaveCount(0)
+
+    await nav.pressKey(page, 'ArrowDown')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('add-podcast-result-1')
+    await expect(page.locator('[data-testid="tv-keyboard-modal"]')).toHaveCount(0)
+
+    await nav.pressKey(page, 'ArrowRight')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('add-podcast-result-2')
+
+    await nav.pressKey(page, 'Enter')
+    await expect(page.locator('[data-testid="add-podcast-review-panel"]')).toBeVisible()
+    await expect(page.locator('[data-testid="add-podcast-review-name"]')).toHaveText('Chapter Markers')
+    await page.waitForFunction(() => document.activeElement?.dataset?.testid === 'add-podcast-submit')
+
+    await focusByTestId(page, 'add-podcast-auto-download-row')
+    await nav.pressKey(page, 'Enter')
+    await expect(page.locator('[data-testid="add-podcast-auto-download-row"]')).toHaveAttribute('aria-checked', 'true')
+
+    await focusByTestId(page, 'add-podcast-submit')
+    await nav.pressKey(page, 'Enter')
+    await expect(page).toHaveURL(/#\/item\/podcast-1/)
+  })
+
+  test('OK focuses the native input from the search field', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/bookshelf/add-podcast', name: 'Add Podcast', auth: true, libraryId: 'pod-lib', minFocusable: 5 })
+    await expect(page.locator('[data-testid="add-podcast-result-3"]')).toBeVisible()
+
+    await focusByTestId(page, 'add-podcast-search-input')
+    await expect(page.locator('[data-testid="tv-keyboard-modal"]')).toHaveCount(0)
+
+    await nav.pressKey(page, 'Enter')
+    await expect(page.locator('[data-testid="tv-keyboard-modal"]')).toHaveCount(0)
+    await expect(page.locator('[data-testid="add-podcast-native-input"]')).toBeFocused()
+
+    await page.keyboard.type('history')
+    await expect(page.locator('[data-testid="add-podcast-search-input"]')).toContainText('history')
+
+    await page.keyboard.press('Escape')
+    await expect(page.locator('[data-testid="tv-keyboard-modal"]')).toHaveCount(0)
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('add-podcast-search-input')
+  })
+})
+
+test.describe('Account TV navigation', () => {
+  async function focusByTestId(page, testId) {
+    await page.evaluate((id) => {
+      const el = document.querySelector(`[data-testid="${id}"]`)
+      if (!el) throw new Error(`Missing focus target: ${id}`)
+      window.$nuxt?.$tvRemote?.setFocus(el)
+      if (!window.$nuxt?.$tvRemote) el.focus()
+    }, testId)
+    await page.waitForTimeout(80)
+  }
+
+  test('quick actions move horizontally and open their routes', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/account', name: 'Account', auth: true, minFocusable: 5 })
+    await expect(page.locator('[data-testid="account-action-library"]')).toBeVisible()
+
+    await focusByTestId(page, 'account-action-library')
+    await nav.pressKey(page, 'ArrowRight')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('account-action-stats')
+
+    await nav.pressKey(page, 'ArrowRight')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('account-action-settings')
+
+    await nav.pressKey(page, 'Enter')
+    await expect(page).toHaveURL(/#\/settings/)
+  })
+
+  test('sign out remains reachable below quick actions and returns to Connect', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/account', name: 'Account', auth: true, minFocusable: 5 })
+    await expect(page.locator('[data-testid="account-sign-out"]')).toBeVisible()
+
+    await focusByTestId(page, 'account-action-settings')
+    await nav.pressKey(page, 'ArrowDown')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('account-sign-out')
+
+    await nav.pressKey(page, 'Enter')
+    await expect(page).toHaveURL(/#\/connect/)
+    await expect(page.locator('[data-testid="connect-center"]')).toBeVisible()
+  })
+})
+
 // ── Tier 2b: drawer modal behavior ────────────────────────────────────────
 
 test.describe('Side drawer sign-out confirmation', () => {
@@ -460,9 +694,39 @@ test.describe('Side drawer sign-out confirmation', () => {
   })
 })
 
-// ── Tier 2c: connect keyboard modal behavior ──────────────────────────────
+test.describe('TV Back stack', () => {
+  test('back from a direct-loaded non-root route returns to the bookshelf root', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/search', name: 'Search (back stack)', auth: true, minFocusable: 1 })
+    await page.evaluate(() => {
+      window.__tvBackEvents = 0
+      window.addEventListener('webos-media-key', (event) => {
+        if (event.detail?.action === 'back') window.__tvBackEvents += 1
+      })
+    })
 
-test.describe('Connect on-screen keyboard', () => {
+    await nav.pressKey(page, 'Back')
+    await expect(page).toHaveURL(/#\/bookshelf/)
+    expect(await page.evaluate(() => window.__tvBackEvents)).toBe(0)
+  })
+
+  test('back on the bookshelf root emits the app-exit signal', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/bookshelf', name: 'Bookshelf (root back)', auth: true })
+    await page.evaluate(() => {
+      window.__tvBackEvents = 0
+      window.addEventListener('webos-media-key', (event) => {
+        if (event.detail?.action === 'back') window.__tvBackEvents += 1
+      })
+    })
+
+    await nav.pressKey(page, 'Back')
+    await expect(page).toHaveURL(/#\/bookshelf/)
+    expect(await page.evaluate(() => window.__tvBackEvents)).toBe(1)
+  })
+})
+
+// ── Tier 2c: connect native text input behavior ───────────────────────────
+
+test.describe('Connect native text input', () => {
   test('saved server rows move into sign-in controls without native input focus', async ({ page }) => {
     await seedConnectPage(page)
     await BOOT_ROUTE(page, { path: '/#/connect', name: 'Connect (saved servers)', auth: false })
@@ -489,12 +753,12 @@ test.describe('Connect on-screen keyboard', () => {
     await expect(page.locator('#connect-address')).not.toBeFocused()
 
     await page.keyboard.press('Enter')
-    await expect(page.locator('[data-testid="tv-keyboard-modal"]')).toBeVisible()
-    await expect(page.locator('#connect-address')).not.toBeFocused()
+    await expect(page.locator('[data-testid="tv-keyboard-modal"]')).toHaveCount(0)
+    await expect(page.locator('#connect-address')).toBeFocused()
   })
 
-  test('opens only on explicit edit and writes keys through D-pad focus', async ({ page }) => {
-    await BOOT_ROUTE(page, { path: '/#/connect', name: 'Connect (keyboard)', auth: false })
+  test('focuses only on explicit edit and writes through the native input', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/connect', name: 'Connect (native input)', auth: false })
 
     const modal = page.locator('[data-testid="tv-keyboard-modal"]')
     await nav.pressKey(page, 'ArrowDown')
@@ -507,26 +771,13 @@ test.describe('Connect on-screen keyboard', () => {
     expect(active).toEqual({ tag: 'DIV', proxyFocused: true })
 
     await nav.pressKey(page, 'Enter')
-    await expect(modal).toBeVisible()
-    await expect(page.locator('#connect-address')).not.toBeFocused()
-    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('tv-keyboard-key-1')
+    await expect(modal).toHaveCount(0)
+    await expect(page.locator('#connect-address')).toBeFocused()
 
-    await nav.pressKey(page, 'Enter')
-    await expect(page.locator('#connect-address')).toHaveValue('1')
-
-    await nav.pressKey(page, 'ArrowRight')
-    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('tv-keyboard-key-2')
-    await nav.pressKey(page, 'Enter')
+    await page.keyboard.type('12')
     await expect(page.locator('#connect-address')).toHaveValue('12')
 
-    const orphans = await nav.findUnreachableClickables(page)
-    expect(
-      orphans,
-      `Unreachable clickable regions with on-screen keyboard open:\n` +
-        orphans.map((o) => `  <${o.tag} class="${o.classes}"> "${o.text}"`).join('\n')
-    ).toEqual([])
-
-    await page.locator('[data-testid="tv-keyboard-key-done"]').click()
+    await page.keyboard.press('Escape')
     await expect(modal).toHaveCount(0)
     active = await page.evaluate(() => ({
       tag: document.activeElement?.tagName,
@@ -536,11 +787,11 @@ test.describe('Connect on-screen keyboard', () => {
   })
 })
 
-// ── Tier 2d: search keyboard modal behavior ───────────────────────────────
+// ── Tier 2d: search native text input behavior ────────────────────────────
 
-test.describe('Search on-screen keyboard', () => {
-  test('uses explicit TV keyboard entry instead of native input focus', async ({ page }) => {
-    await BOOT_ROUTE(page, { path: '/#/search', name: 'Search (keyboard)', auth: true, minFocusable: 1 })
+test.describe('Search native text input', () => {
+  test('uses native input focus only after explicit edit', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/search', name: 'Search (native input)', auth: true, minFocusable: 1 })
 
     const modal = page.locator('[data-testid="tv-keyboard-modal"]')
     await expect(modal).toHaveCount(0)
@@ -561,13 +812,13 @@ test.describe('Search on-screen keyboard', () => {
     expect(active.tag).not.toBe('INPUT')
 
     await nav.pressKey(page, 'Enter')
-    await expect(modal).toBeVisible()
-    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('tv-keyboard-key-1')
+    await expect(modal).toHaveCount(0)
+    await expect(page.locator('[data-testid="search-native-input"]')).toBeFocused()
 
-    await nav.pressKey(page, 'Enter')
+    await page.keyboard.type('1')
     await expect(page.locator('[data-testid="search-input-control"]')).toContainText('1')
 
-    await page.locator('[data-testid="tv-keyboard-key-done"]').click()
+    await page.keyboard.press('Escape')
     await expect(modal).toHaveCount(0)
     await expect(page.locator('a[href="#/item/item-1"]')).toBeVisible({ timeout: 3000 })
     active = await page.evaluate(() => ({
@@ -593,6 +844,12 @@ test.describe('TV Figma modals', () => {
     await page.waitForTimeout(80)
 
     expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('add-playlist-row-playlist-1')
+    await nav.pressKey(page, 'ArrowDown')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('add-playlist-row-playlist-2')
+    await nav.pressKey(page, 'ArrowDown')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('add-playlist-row-playlist-3')
+    await nav.pressKey(page, 'ArrowDown')
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('add-playlist-row-playlist-4')
     await nav.pressKey(page, 'ArrowDown')
     expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('add-playlist-create')
 
@@ -1066,8 +1323,9 @@ test.describe('Audio player Figma playback states', () => {
         orphans.map((o) => `  <${o.tag} class="${o.classes}"> "${o.text}"`).join('\n')
     ).toEqual([])
 
-    await nav.pressKey(page, 'Escape')
+    await nav.pressKey(page, 'Back')
     await expect(page.locator('[data-testid="bookmark-create"]')).toHaveCount(0)
+    await expect(page.locator('#streamContainer')).toHaveClass(/fullscreen/)
   })
 
   test('sleep timer modal exposes timer choices to D-pad focus', async ({ page }) => {

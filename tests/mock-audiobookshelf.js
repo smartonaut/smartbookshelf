@@ -74,6 +74,30 @@ const author = {
   numBooks: 2
 }
 
+const authorsFixture = [
+  author,
+  { id: 'author-2', name: 'Jonas Pike', numBooks: 4 },
+  { id: 'author-3', name: 'Elena Mar', numBooks: 6 },
+  { id: 'author-4', name: 'Talia North', numBooks: 3 },
+  { id: 'author-5', name: 'Owen Ash', numBooks: 7 },
+  { id: 'author-6', name: 'Priya Sato', numBooks: 5 },
+  { id: 'author-7', name: 'Miles Voss', numBooks: 8 },
+  { id: 'author-8', name: 'Nadia Bloom', numBooks: 2 },
+  { id: 'author-9', name: 'Theo Crane', numBooks: 9 },
+  { id: 'author-10', name: 'Iris Calder', numBooks: 4 },
+  { id: 'author-11', name: 'Cass Rune', numBooks: 1 },
+  { id: 'author-12', name: 'Lena Fox', numBooks: 5 },
+  { id: 'author-13', name: 'Samir Stone', numBooks: 6 },
+  { id: 'author-14', name: 'Vera Holt', numBooks: 3 },
+  { id: 'author-15', name: 'Mika Wren', numBooks: 10 },
+  { id: 'author-16', name: 'Rowan Ives', numBooks: 2 },
+  { id: 'author-17', name: 'June Kade', numBooks: 4 },
+  { id: 'author-18', name: 'Ezra Vale', numBooks: 5 },
+  { id: 'author-19', name: 'Noor Ellis', numBooks: 7 },
+  { id: 'author-20', name: 'Greta Shaw', numBooks: 3 },
+  { id: 'author-21', name: 'Ari Quinn', numBooks: 6 }
+]
+
 const bookItem = {
   id: 'item-1',
   libraryId: BOOK_LIBRARY_ID,
@@ -131,22 +155,87 @@ const secondBookItem = {
   }
 }
 
+function makePlaylistBookItem({ id, title, author, duration }) {
+  return {
+    ...bookItem,
+    id,
+    media: {
+      ...bookItem.media,
+      duration,
+      tracks: [
+        {
+          ...bookItem.media.tracks[0],
+          duration
+        }
+      ],
+      metadata: {
+        ...bookItem.media.metadata,
+        title,
+        titleIgnorePrefix: title,
+        authorName: author,
+        authorNameLF: author,
+        authors: [{ id: `author-${id}`, name: author, numBooks: 1 }],
+        series: []
+      }
+    }
+  }
+}
+
+function makeCollectionBookItem({ id, title, author, color }) {
+  return {
+    ...bookItem,
+    id,
+    coverColor: color,
+    addedAt: FIXTURE_NOW - Number(id.replace(/\D/g, '')) * 86400000,
+    media: {
+      ...bookItem.media,
+      metadata: {
+        ...bookItem.media.metadata,
+        title,
+        titleIgnorePrefix: title,
+        authorName: author,
+        authorNameLF: author,
+        authors: [{ id: `author-${id}`, name: author, numBooks: 1 }],
+        series: []
+      }
+    }
+  }
+}
+
+const roadTripPlaylistItems = [
+  { id: 'road-trip-item-1', title: 'Project Hail Mary', author: 'Andy Weir', durationLabel: '16h 10m', libraryItemId: 'road-trip-1', libraryItem: makePlaylistBookItem({ id: 'road-trip-1', title: 'Project Hail Mary', author: 'Andy Weir', duration: 58200 }) },
+  { id: 'road-trip-item-2', title: 'The Name of the Wind', author: 'Patrick Rothfuss', durationLabel: '27h 55m', isActive: true, libraryItemId: 'road-trip-2', libraryItem: makePlaylistBookItem({ id: 'road-trip-2', title: 'The Name of the Wind', author: 'Patrick Rothfuss', duration: 100500 }) },
+  { id: 'road-trip-item-3', title: 'Dune', author: 'Frank Herbert', durationLabel: '21h 02m', libraryItemId: 'road-trip-3', libraryItem: makePlaylistBookItem({ id: 'road-trip-3', title: 'Dune', author: 'Frank Herbert', duration: 75720 }) },
+  { id: 'road-trip-item-4', title: 'The Hobbit', author: 'J.R.R. Tolkien', durationLabel: '10h 25m', libraryItemId: 'road-trip-4', libraryItem: makePlaylistBookItem({ id: 'road-trip-4', title: 'The Hobbit', author: 'J.R.R. Tolkien', duration: 37500 }) },
+  { id: 'road-trip-item-5', title: 'The Left Hand of Darkness', author: 'Ursula K. Le Guin', durationLabel: '9h 38m', libraryItemId: 'road-trip-5', libraryItem: makePlaylistBookItem({ id: 'road-trip-5', title: 'The Left Hand of Darkness', author: 'Ursula K. Le Guin', duration: 34680 }) },
+  { id: 'road-trip-item-6', title: 'Mistborn', author: 'Brandon Sanderson', durationLabel: '24h 38m', libraryItemId: 'road-trip-6', libraryItem: makePlaylistBookItem({ id: 'road-trip-6', title: 'Mistborn', author: 'Brandon Sanderson', duration: 88680 }) },
+  { id: 'road-trip-item-7', title: 'Ready Player One', author: 'Ernest Cline', durationLabel: '15h 46m', libraryItemId: 'road-trip-7', libraryItem: makePlaylistBookItem({ id: 'road-trip-7', title: 'Ready Player One', author: 'Ernest Cline', duration: 56760 }) },
+  { id: 'road-trip-item-8', title: 'Educated', author: 'Tara Westover', durationLabel: '12h 23m', libraryItemId: 'road-trip-8', libraryItem: makePlaylistBookItem({ id: 'road-trip-8', title: 'Educated', author: 'Tara Westover', duration: 44580 }) }
+]
+
 const episode = {
   id: 'episode-1',
   libraryItemId: 'podcast-1',
-  title: 'A Better Home Screen',
-  subtitle: 'Navigation polish in practice',
-  description: 'A fixture episode for route crawling and D-pad testing.',
-  duration: 1800,
-  publishedAt: FIXTURE_NOW - 86400000,
-  episode: '1',
+  title: 'The Hidden Cost of Convenient Code',
+  subtitle: 'Maintenance burden, abstraction, and simple systems',
+  description: 'In this episode, we discuss the long-term maintenance burden of clever code, the difference between simple and easy, and when abstraction serves us vs when it just delays the inevitable. Featuring special guest Sarah Drasner.',
+  duration: 3480,
+  publishedAt: Date.UTC(2026, 5, 22, 12, 0, 0),
+  episode: '482',
   season: '1',
   episodeType: 'full',
-  audioFile: { ino: 'audio-episode-1', metadata: { size: 1024 * 1024 * 18 } },
+  chapters: [
+    { id: 'chapter-episode-1', start: 0, end: 135, title: 'Intro & guest welcome' },
+    { id: 'chapter-episode-2', start: 135, end: 765, title: 'Clever vs simple code' },
+    { id: 'chapter-episode-3', start: 885, end: 1965, title: 'When abstraction delays the inevitable' },
+    { id: 'chapter-episode-4', start: 1965, end: 2895, title: 'Refactoring strategies for legacy code' },
+    { id: 'chapter-episode-5', start: 2895, end: 3480, title: 'Listener Q&A' }
+  ],
+  audioFile: { ino: 'audio-episode-1', metadata: { size: 1024 * 1024 * 64, bitRate: 128 } },
   audioTrack: {
     index: 1,
-    title: 'A Better Home Screen',
-    duration: 1800,
+    title: 'The Hidden Cost of Convenient Code',
+    duration: 3480,
     mimeType: 'audio/mpeg',
     localFileId: 'file-podcast-1',
     contentUrl: 'capacitor://local-podcast-1.mp3'
@@ -167,7 +256,7 @@ const podcastItem = {
     numEpisodes: 1,
     episodes: [episode],
     metadata: {
-      title: 'Bigbookshelf Radio',
+      title: 'Soft Skills Engineering',
       author: 'Studio Team',
       type: 'episodic',
       description: 'A fixture podcast for TV route coverage.',
@@ -177,26 +266,111 @@ const podcastItem = {
   }
 }
 
+const podcastSearchResults = [
+  {
+    id: 'itunes-1',
+    title: 'Bigbookshelf Radio',
+    artistName: 'Studio Team',
+    trackCount: 12,
+    genres: ['Technology', 'Books'],
+    feedUrl: 'https://example.test/bigbookshelf.xml',
+    description: 'Interviews and release notes from the Bigbookshelf studio.',
+    coverColor: '#74111d'
+  },
+  {
+    id: 'itunes-2',
+    title: 'Chapter Markers',
+    artistName: 'Nora Vale',
+    trackCount: 38,
+    genres: ['Arts', 'Fiction'],
+    feedUrl: 'https://example.test/chapter-markers.xml',
+    description: 'Weekly conversations with audiobook narrators and authors.',
+    coverColor: '#1e3a5d'
+  },
+  {
+    id: 'itunes-3',
+    title: 'Speculative Shelf',
+    artistName: 'Jun Park',
+    trackCount: 21,
+    genres: ['Science Fiction'],
+    feedUrl: 'https://example.test/speculative-shelf.xml',
+    description: 'Deep dives into speculative fiction and serialized audio.',
+    coverColor: '#4b251a'
+  },
+  {
+    id: 'itunes-4',
+    title: 'The History of Rome',
+    artistName: 'Mike Duncan',
+    trackCount: 179,
+    genres: ['History'],
+    feedUrl: 'https://example.test/history-of-rome.xml',
+    description: 'A chronological walk through ancient Roman history.',
+    coverColor: '#232323'
+  }
+]
+
 const series = {
   id: 'series-1',
-  name: 'Shelf Cycle',
+  name: 'The Stormlight Archive',
   libraryId: BOOK_LIBRARY_ID,
+  author: 'Brandon Sanderson',
+  numBooks: 5,
+  color: '#1a1a2e',
   books: [bookItem, secondBookItem]
 }
+
+const seriesFixture = [
+  series,
+  { ...series, id: 'series-2', name: 'The Kingkiller Chronicle', author: 'Patrick Rothfuss', numBooks: 2, color: '#8b4513' },
+  { ...series, id: 'series-3', name: 'Mistborn', author: 'Brandon Sanderson', numBooks: 3, color: '#2c3e50' },
+  { ...series, id: 'series-4', name: 'The Martian Chronicles', author: 'Andy Weir', numBooks: 3, color: '#c0392b' },
+  { ...series, id: 'series-5', name: 'The Wheel of Time', author: 'Robert Jordan', numBooks: 14, color: '#16a085' },
+  { ...series, id: 'series-6', name: 'Foundation', author: 'Isaac Asimov', numBooks: 7, color: '#3498db' }
+]
+
+const collectionBooksFixture = [
+  { id: 'collection-book-1', title: 'The Martian', author: 'Andy Weir', color: '#b64f35' },
+  { id: 'collection-book-2', title: 'Dune', author: 'Frank Herbert', color: '#8a6a38' },
+  { id: 'collection-book-3', title: 'Foundation', author: 'Isaac Asimov', color: '#356083' },
+  { id: 'collection-book-4', title: 'Hyperion', author: 'Dan Simmons', color: '#6d4c87' },
+  { id: 'collection-book-5', title: 'Leviathan Wakes', author: 'James S. A. Corey', color: '#2d6a63' },
+  { id: 'collection-book-6', title: 'A Memory Called Empire', author: 'Arkady Martine', color: '#784454' },
+  { id: 'collection-book-7', title: 'Children of Time', author: 'Adrian Tchaikovsky', color: '#46623f' },
+  { id: 'collection-book-8', title: 'The Long Way', author: 'Becky Chambers', color: '#43577f' },
+  { id: 'collection-book-9', title: 'Ancillary Justice', author: 'Ann Leckie', color: '#715039' },
+  { id: 'collection-book-10', title: 'The Dispossessed', author: 'Ursula K. Le Guin', color: '#596a42' },
+  { id: 'collection-book-11', title: 'Snow Crash', author: 'Neal Stephenson', color: '#3e6872' },
+  { id: 'collection-book-12', title: 'The Fifth Season', author: 'N. K. Jemisin', color: '#674f74' }
+].map(makeCollectionBookItem)
 
 const collection = {
   id: 'collection-1',
   libraryId: BOOK_LIBRARY_ID,
-  name: 'Fixture Collection',
+  name: 'Sci-Fi Favorites',
   description: 'A deterministic collection used by TV route regression tests.',
-  books: [bookItem, secondBookItem]
+  numBooks: 12,
+  updatedLabel: 'Updated 3 days ago',
+  metaLabel: '12 books · Updated 3 days ago',
+  color: '#16a085',
+  books: collectionBooksFixture
 }
+
+const collectionsFixture = [
+  collection,
+  { ...collection, id: 'collection-2', name: 'Road Trip 2026', numBooks: 8, updatedLabel: 'Created Jun 1', metaLabel: '8 books · Created Jun 1', color: '#e27e22', books: collectionBooksFixture.slice(0, 8) },
+  { ...collection, id: 'collection-3', name: 'Mystery Night', numBooks: 14, updatedLabel: 'Updated yesterday', metaLabel: '14 books · Updated yesterday', color: '#7c5cff' },
+  { ...collection, id: 'collection-4', name: 'Family Shelf', numBooks: 5, updatedLabel: 'Updated last week', metaLabel: '5 books · Updated last week', color: '#28a1c5', books: collectionBooksFixture.slice(0, 5) },
+  { ...collection, id: 'collection-5', name: 'Short Listens', numBooks: 7, updatedLabel: 'Updated Jun 12', metaLabel: '7 books · Updated Jun 12', color: '#dd5f72', books: collectionBooksFixture.slice(0, 7) }
+]
 
 const playlist = {
   id: 'playlist-1',
   libraryId: BOOK_LIBRARY_ID,
-  name: 'Fixture Playlist',
+  name: 'Weekend Queue',
   description: 'A deterministic playlist used by TV route regression tests.',
+  numItems: 9,
+  updatedLabel: 'Updated today',
+  color: '#7c5cff',
   items: [
     {
       id: 'playlist-item-1',
@@ -213,6 +387,24 @@ const playlist = {
     }
   ]
 }
+
+const playlistsFixture = [
+  playlist,
+  {
+    ...playlist,
+    id: 'playlist-2',
+    name: 'Road Trip 2026',
+    description: '',
+    numItems: 8,
+    updatedLabel: 'Created Jun 1',
+    metaLabel: '8 items · 47 hrs 12 min · Created Jun 1, 2026',
+    activePlaylistItemId: 'road-trip-item-2',
+    color: '#e27e22',
+    items: roadTripPlaylistItems
+  },
+  { ...playlist, id: 'playlist-3', name: 'Sleep Queue', numItems: 5, updatedLabel: 'Updated 2 days ago', color: '#28a1c5' },
+  { ...playlist, id: 'playlist-4', name: 'Workout Mix', numItems: 12, updatedLabel: 'Updated Jun 20', color: '#16a085' }
+]
 
 const localFolder = {
   id: 'folder-1',
@@ -363,6 +555,66 @@ const downloadedLibraryItemsFixture = Array.from({ length: 24 }, (_, index) => {
   return makeDownloadedLibraryItem(seed, index)
 })
 
+function makeActiveDownloadItem(seed, index) {
+  const fileSize = Math.round(seed.size)
+  const progress = seed.progress
+  const bytesDownloaded = Math.round(fileSize * progress)
+  const id = `active-download-${index + 1}`
+
+  return {
+    id,
+    libraryItemId: seed.libraryItemId,
+    episodeId: seed.episodeId || null,
+    title: seed.title,
+    author: seed.author,
+    itemProgress: progress,
+    downloadItemParts: [
+      {
+        id: `${id}-part-1`,
+        downloadItemId: id,
+        libraryItemId: seed.libraryItemId,
+        episodeId: seed.episodeId || null,
+        filename: seed.filename,
+        fileSize,
+        bytesDownloaded,
+        progress: Math.round(progress * 100),
+        remainingMinutes: seed.remainingMinutes,
+        completed: false
+      }
+    ]
+  }
+}
+
+const activeDownloadItemsFixture = [
+  {
+    libraryItemId: bookItem.id,
+    title: 'Project Hail Mary',
+    author: 'Andy Weir',
+    filename: 'project-hail-mary-chapter-04.mp3',
+    size: 188 * DOWNLOAD_MB,
+    progress: 0.68,
+    remainingMinutes: 5
+  },
+  {
+    libraryItemId: secondBookItem.id,
+    title: 'The Name of the Wind',
+    author: 'Patrick Rothfuss',
+    filename: 'the-name-of-the-wind-part-02.m4b',
+    size: 1.2 * DOWNLOAD_GB,
+    progress: 0.41,
+    remainingMinutes: 4
+  },
+  {
+    libraryItemId: bookItem.id,
+    title: 'Dune',
+    author: 'Frank Herbert',
+    filename: 'dune-book-one.mp3',
+    size: 484 * DOWNLOAD_MB,
+    progress: 0.22,
+    remainingMinutes: 3
+  }
+].map((seed, index) => makeActiveDownloadItem(seed, index))
+
 const playbackFixtureChapters = [
   { id: 'phm-chapter-1', title: 'Ch 1 - The Mission', start: 0, end: 5400 },
   { id: 'phm-chapter-2', title: 'Ch 2 - Awake', start: 5400, end: 12600 },
@@ -376,6 +628,7 @@ const playbackFixtureBookItem = {
   id: 'player-item-1',
   media: {
     ...bookItem.media,
+    coverPath: '/metadata/items/player-item-1/cover.jpg',
     duration: 58200,
     tracks: [
       {
@@ -475,6 +728,8 @@ const listeningStatsFixtureSessions = [
 
 const listeningStatsFixture = {
   itemsFinished: 147,
+  hoursListened: 2341,
+  daysListened: 47,
   totalDays: 23,
   totalMinutes: 8452,
   totalTime: 8452 * 60,
@@ -488,6 +743,9 @@ const authPayload = {
   user: {
     id: 'user-1',
     username: 'kenny',
+    name: 'Kenny Smith',
+    email: 'kenny@example.com',
+    createdAt: '2023-03-15T12:00:00.000Z',
     token: 'legacy-token',
     accessToken: 'access-token',
     refreshToken: 'refresh-token',
@@ -502,6 +760,16 @@ const authPayload = {
         duration: bookItem.media.duration,
         isFinished: false,
         lastUpdate: FIXTURE_NOW
+      },
+      {
+        id: 'progress-podcast-1',
+        libraryItemId: podcastItem.id,
+        episodeId: episode.id,
+        progress: 0.32,
+        currentTime: 1112,
+        duration: episode.duration,
+        isFinished: false,
+        lastUpdate: FIXTURE_NOW
       }
     ],
     bookmarks: [],
@@ -513,9 +781,8 @@ const authPayload = {
   ereaderDevices: []
 }
 
-const transparentPng = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=',
-  'base64'
+const fixtureCoverImage = Buffer.from(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="360" viewBox="0 0 360 360"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1a2e4a"/><stop offset="1" stop-color="#1ad691"/></linearGradient></defs><rect width="360" height="360" fill="url(#g)"/><rect x="32" y="32" width="296" height="296" rx="14" fill="rgba(0,0,0,0.24)" stroke="rgba(255,255,255,0.48)" stroke-width="4"/><text x="180" y="160" text-anchor="middle" font-family="Arial, sans-serif" font-size="34" font-weight="700" fill="#fff">Project</text><text x="180" y="202" text-anchor="middle" font-family="Arial, sans-serif" font-size="34" font-weight="700" fill="#fff">Hail Mary</text></svg>'
 )
 
 function paged(results) {
@@ -691,7 +958,7 @@ async function mockAudiobookshelf(page, options = {}) {
     }
 
     if (url.pathname.includes('/cover')) {
-      await route.fulfill({ status: 200, contentType: 'image/png', body: transparentPng })
+      await route.fulfill({ status: 200, contentType: 'image/svg+xml', body: fixtureCoverImage })
       return
     }
 
@@ -716,7 +983,7 @@ async function mockAudiobookshelf(page, options = {}) {
       await ok({
         library: bookLibrary,
         filterdata: {
-          authors: [author],
+          authors: authorsFixture,
           genres: ['Speculative Fiction'],
           narrators: ['Jun Park'],
           series: [series],
@@ -756,22 +1023,22 @@ async function mockAudiobookshelf(page, options = {}) {
     }
 
     if (url.pathname === `/api/libraries/${BOOK_LIBRARY_ID}/series`) {
-      await ok(paged([series]))
+      await ok(paged(seriesFixture))
       return
     }
 
     if (url.pathname === `/api/libraries/${BOOK_LIBRARY_ID}/collections`) {
-      await ok(paged([collection]))
+      await ok(paged(collectionsFixture))
       return
     }
 
     if (url.pathname === `/api/libraries/${BOOK_LIBRARY_ID}/playlists`) {
-      await ok(paged([playlist]))
+      await ok(paged(playlistsFixture))
       return
     }
 
     if (url.pathname === `/api/libraries/${BOOK_LIBRARY_ID}/authors`) {
-      await ok({ authors: [author] })
+      await ok({ authors: authorsFixture })
       return
     }
 
@@ -785,14 +1052,27 @@ async function mockAudiobookshelf(page, options = {}) {
       return
     }
 
-    if (url.pathname === `/api/libraries/${BOOK_LIBRARY_ID}/search` || url.pathname === `/api/libraries/${PODCAST_LIBRARY_ID}/search`) {
+    if (url.pathname === `/api/libraries/${BOOK_LIBRARY_ID}/search`) {
       await ok({
-        book: [{ libraryItem: bookItem }],
-        podcast: [{ libraryItem: podcastItem }],
-        episodes: [{ libraryItem: withPodcastRecentEpisode() }],
+        book: [{ libraryItem: bookItem }, { libraryItem: secondBookItem }],
+        podcast: [],
+        episodes: [],
         series: [{ series, books: series.books }],
         authors: [author],
         narrators: [{ name: 'Jun Park' }],
+        tags: []
+      })
+      return
+    }
+
+    if (url.pathname === `/api/libraries/${PODCAST_LIBRARY_ID}/search`) {
+      await ok({
+        book: [],
+        podcast: [{ libraryItem: podcastItem }],
+        episodes: [{ libraryItem: withPodcastRecentEpisode() }],
+        series: [],
+        authors: [],
+        narrators: [],
         tags: [{ name: 'Featured' }]
       })
       return
@@ -806,6 +1086,24 @@ async function mockAudiobookshelf(page, options = {}) {
     if (url.pathname === '/api/items/item-2' || url.pathname === '/api/items/item-2/') {
       await ok(secondBookItem)
       return
+    }
+
+    if (url.pathname.startsWith('/api/items/road-trip-')) {
+      const libraryItemId = url.pathname.split('/').filter(Boolean).pop()
+      const playlistItem = roadTripPlaylistItems.find((item) => item.libraryItemId === libraryItemId)
+      if (playlistItem) {
+        await ok(playlistItem.libraryItem)
+        return
+      }
+    }
+
+    if (url.pathname.startsWith('/api/items/collection-book-')) {
+      const libraryItemId = url.pathname.split('/').filter(Boolean).pop()
+      const collectionItem = collectionBooksFixture.find((item) => item.id === libraryItemId)
+      if (collectionItem) {
+        await itemResponse(collectionItem)
+        return
+      }
     }
 
     if (url.pathname === '/api/items/player-item-1' || url.pathname === '/api/items/player-item-1/') {
@@ -823,18 +1121,21 @@ async function mockAudiobookshelf(page, options = {}) {
       return
     }
 
-    if (url.pathname === '/api/series/series-1') {
-      await ok(series)
+    if (url.pathname.startsWith('/api/series/')) {
+      const seriesId = url.pathname.split('/').pop()
+      await ok(seriesFixture.find((item) => item.id === seriesId) || series)
       return
     }
 
-    if (url.pathname === '/api/collections/collection-1') {
-      await ok(collection)
+    if (url.pathname.startsWith('/api/collections/')) {
+      const collectionId = url.pathname.split('/').pop()
+      await ok(collectionsFixture.find((item) => item.id === collectionId) || collection)
       return
     }
 
-    if (url.pathname === '/api/playlists/playlist-1') {
-      await ok(playlist)
+    if (url.pathname.startsWith('/api/playlists/')) {
+      const playlistId = url.pathname.split('/').pop()
+      await ok(playlistsFixture.find((item) => item.id === playlistId) || playlist)
       return
     }
 
@@ -844,12 +1145,17 @@ async function mockAudiobookshelf(page, options = {}) {
     }
 
     if (url.pathname === '/api/search/podcast') {
-      await ok([{ id: 'itunes-1', title: 'Bigbookshelf Radio', artistName: 'Studio Team', trackCount: 12, genres: ['Technology'], feedUrl: 'https://example.test/feed.xml' }])
+      await ok(podcastSearchResults)
       return
     }
 
     if (url.pathname === '/api/podcasts/feed') {
       await ok({ podcast: podcastItem.media })
+      return
+    }
+
+    if (url.pathname === '/api/podcasts') {
+      await ok({ id: 'podcast-1' })
       return
     }
 
@@ -1086,11 +1392,44 @@ async function seedDownloadsPage(page, items = downloadedLibraryItemsFixture) {
     await new Promise((resolve) => downloadsPage.$nextTick(resolve))
 
     const firstRow = document.querySelector('[data-testid="downloads-row-1"]')
-    if (firstRow && window.$nuxt?.$tvRemote) window.$nuxt.$tvRemote.setFocus(firstRow)
+    const tvRemote = window.$nuxt?.$tvRemote
+    if (tvRemote?._initialFocusTimer) {
+      clearTimeout(tvRemote._initialFocusTimer)
+      tvRemote._initialFocusTimer = null
+    }
+    tvRemote?._heldKeys?.clear?.()
+    if (firstRow && tvRemote) tvRemote.setFocus(firstRow)
     else firstRow?.focus()
   }, items)
 
   await page.waitForSelector('[data-testid="downloads-row-1"]', { state: 'visible' })
+}
+
+async function seedDownloadingPage(page, items = activeDownloadItemsFixture) {
+  await page.waitForFunction(() => !!window.$nuxt?.$store)
+
+  await page.evaluate(async (seedItems) => {
+    const nuxt = window.$nuxt
+    const store = nuxt?.$store
+    if (!store) throw new Error('Vuex store not found')
+
+    const existingIds = (store.state.globals.itemDownloads || []).map((item) => item.id)
+    existingIds.forEach((id) => store.commit('globals/removeItemDownload', id))
+    seedItems.forEach((item) => store.commit('globals/addUpdateItemDownload', item))
+
+    await new Promise((resolve) => nuxt.$nextTick(resolve))
+    const firstRow = document.querySelector('[data-testid="downloading-row-1"]')
+    const tvRemote = nuxt.$tvRemote
+    if (tvRemote?._initialFocusTimer) {
+      clearTimeout(tvRemote._initialFocusTimer)
+      tvRemote._initialFocusTimer = null
+    }
+    tvRemote?._heldKeys?.clear?.()
+    if (firstRow && tvRemote) tvRemote.setFocus(firstRow)
+    else firstRow?.focus()
+  }, items)
+
+  await page.waitForSelector('[data-testid="downloading-row-1"]', { state: 'visible' })
 }
 
 async function seedLogsPage(page, logs = logsFixture) {
@@ -1151,6 +1490,7 @@ module.exports = {
   localFolder,
   localBookItem,
   downloadedLibraryItemsFixture,
+  activeDownloadItemsFixture,
   playbackFixtureBookItem,
   playbackFixtureSession,
   logsFixture,
@@ -1162,5 +1502,6 @@ module.exports = {
   connectToMockServer,
   seedConnectPage,
   seedDownloadsPage,
+  seedDownloadingPage,
   seedLogsPage
 }

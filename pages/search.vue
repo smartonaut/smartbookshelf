@@ -1,6 +1,6 @@
 <template>
-  <div class="w-full h-full bb-tv-search-page">
-    <div class="bb-tv-search-bar">
+  <div class="w-full h-full bb-tv-search-page" data-testid="search-page">
+    <div class="bb-tv-search-bar" data-testid="search-bar">
       <tv-text-input-control
         v-if="isTvPlatform"
         ref="tvSearchControl"
@@ -10,7 +10,9 @@
         :aria-label="$strings.ButtonSearch"
         prepend-icon="search"
         clearable
-        @edit="openKeyboard"
+        native-input
+        native-input-test-id="search-native-input"
+        @input="updateKeyboardValue"
         @clear="clearSearch"
       />
       <ui-text-input
@@ -28,77 +30,126 @@
         class="w-full text-lg"
       />
     </div>
-    <div class="w-full overflow-x-hidden overflow-y-auto search-content px-4" @click.stop>
+    <div class="bb-tv-search-content" data-testid="search-results" @click.stop>
       <div v-show="isFetching" class="w-full py-8 flex justify-center">
         <p class="text-lg text-fg-muted">{{ $strings.MessageFetching }}</p>
       </div>
       <div v-if="!isFetching && lastSearch && !totalResults" class="w-full py-8 flex justify-center">
         <p class="text-lg text-fg-muted">{{ $strings.MessageNoItemsFound }}</p>
       </div>
-      <p v-if="bookResults.length" class="font-semibold text-sm mb-1">{{ $strings.LabelBooks }}</p>
-      <template v-for="item in bookResults">
-        <div :key="item.libraryItem.id" class="w-full h-16 py-1">
-          <nuxt-link :to="`/item/${item.libraryItem.id}`">
+
+      <section v-if="bookResults.length" class="bb-tv-search-section bb-tv-search-section-books" data-testid="search-section-books">
+        <p class="bb-tv-search-section-label" data-testid="search-label-books">{{ $strings.LabelBooks }}</p>
+        <div class="bb-tv-search-rows">
+          <nuxt-link
+            v-for="(item, index) in bookResults"
+            :key="item.libraryItem.id"
+            :to="`/item/${item.libraryItem.id}`"
+            class="bb-tv-search-result-row"
+            data-focusable
+            :data-testid="`search-book-row-${index + 1}`"
+          >
             <cards-item-search-card :library-item="item.libraryItem" :search="lastSearch" />
           </nuxt-link>
         </div>
-      </template>
+      </section>
 
-      <p v-if="podcastResults.length" class="font-semibold text-sm mb-1 mt-2">{{ $strings.LabelPodcasts }}</p>
-      <template v-for="item in podcastResults">
-        <div :key="item.libraryItem.id" class="text-fg select-none relative py-1">
-          <nuxt-link :to="`/item/${item.libraryItem.id}`">
-            <cards-item-search-card :library-item="item.libraryItem" :search="lastSearch" />
-          </nuxt-link>
-        </div>
-      </template>
-
-      <p v-if="episodeResults.length" class="font-semibold text-sm mb-1 mt-2">{{ $strings.HeaderEpisodes }}</p>
-      <template v-for="item in episodeResults">
-        <div :key="item.libraryItem.recentEpisode.id" class="text-fg select-none relative py-1">
-          <nuxt-link :to="`/item/${item.libraryItem.id}/${item.libraryItem.recentEpisode.id}`">
-            <cards-episode-search-card :episode="item.libraryItem.recentEpisode" :library-item="item.libraryItem" />
-          </nuxt-link>
-        </div>
-      </template>
-
-      <p v-if="seriesResults.length" class="font-semibold text-sm mb-1 mt-2">{{ $strings.LabelSeries }}</p>
-      <template v-for="seriesResult in seriesResults">
-        <div :key="seriesResult.series.id" class="w-full h-16 py-1">
-          <nuxt-link :to="`/bookshelf/series/${seriesResult.series.id}`">
-            <cards-series-search-card :series="seriesResult.series" :book-items="seriesResult.books" />
-          </nuxt-link>
-        </div>
-      </template>
-
-      <p v-if="authorResults.length" class="font-semibold text-sm mb-1 mt-2">{{ $strings.LabelAuthors }}</p>
-      <template v-for="authorResult in authorResults">
-        <div :key="authorResult.id" class="w-full h-14 py-1">
-          <nuxt-link :to="`/bookshelf/library?filter=authors.${$encode(authorResult.id)}`">
+      <section v-if="authorResults.length" class="bb-tv-search-section" data-testid="search-section-authors">
+        <p class="bb-tv-search-section-label" data-testid="search-label-authors">{{ $strings.LabelAuthors }}</p>
+        <div class="bb-tv-search-rows">
+          <nuxt-link
+            v-for="(authorResult, index) in authorResults"
+            :key="authorResult.id"
+            :to="`/bookshelf/library?filter=authors.${$encode(authorResult.id)}`"
+            class="bb-tv-search-result-row"
+            data-focusable
+            :data-testid="`search-author-row-${index + 1}`"
+          >
             <cards-author-search-card :author="authorResult" />
           </nuxt-link>
         </div>
-      </template>
+      </section>
 
-      <p v-if="narratorResults.length" class="font-semibold text-sm mb-1 mt-2">{{ $strings.LabelNarrators }}</p>
-      <template v-for="narrator in narratorResults">
-        <div :key="narrator.name" class="w-full h-14 py-1">
-          <nuxt-link :to="`/bookshelf/library?filter=narrators.${$encode(narrator.name)}`">
+      <section v-if="seriesResults.length" class="bb-tv-search-section" data-testid="search-section-series">
+        <p class="bb-tv-search-section-label" data-testid="search-label-series">{{ $strings.LabelSeries }}</p>
+        <div class="bb-tv-search-rows">
+          <nuxt-link
+            v-for="(seriesResult, index) in seriesResults"
+            :key="seriesResult.series.id"
+            :to="`/bookshelf/series/${seriesResult.series.id}`"
+            class="bb-tv-search-result-row"
+            data-focusable
+            :data-testid="`search-series-row-${index + 1}`"
+          >
+            <cards-series-search-card :series="seriesResult.series" :book-items="seriesResult.books" />
+          </nuxt-link>
+        </div>
+      </section>
+
+      <section v-if="narratorResults.length" class="bb-tv-search-section" data-testid="search-section-narrators">
+        <p class="bb-tv-search-section-label" data-testid="search-label-narrators">{{ $strings.LabelNarrators }}</p>
+        <div class="bb-tv-search-rows">
+          <nuxt-link
+            v-for="(narrator, index) in narratorResults"
+            :key="narrator.name"
+            :to="`/bookshelf/library?filter=narrators.${$encode(narrator.name)}`"
+            class="bb-tv-search-result-row"
+            data-focusable
+            :data-testid="`search-narrator-row-${index + 1}`"
+          >
             <cards-narrator-search-card :narrator="narrator.name" />
           </nuxt-link>
         </div>
-      </template>
+      </section>
 
-      <p v-if="tagResults.length" class="font-semibold text-sm mb-1 mt-2">{{ $strings.LabelTags }}</p>
-      <template v-for="tag in tagResults">
-        <div :key="tag.name" class="w-full h-14 py-1">
-          <nuxt-link :to="`/bookshelf/library?filter=tags.${$encode(tag.name)}`">
+      <section v-if="podcastResults.length" class="bb-tv-search-section" data-testid="search-section-podcasts">
+        <p class="bb-tv-search-section-label" data-testid="search-label-podcasts">{{ $strings.LabelPodcasts }}</p>
+        <div class="bb-tv-search-rows">
+          <nuxt-link
+            v-for="(item, index) in podcastResults"
+            :key="item.libraryItem.id"
+            :to="`/item/${item.libraryItem.id}`"
+            class="bb-tv-search-result-row"
+            data-focusable
+            :data-testid="`search-podcast-row-${index + 1}`"
+          >
+            <cards-item-search-card :library-item="item.libraryItem" :search="lastSearch" />
+          </nuxt-link>
+        </div>
+      </section>
+
+      <section v-if="episodeResults.length" class="bb-tv-search-section" data-testid="search-section-episodes">
+        <p class="bb-tv-search-section-label" data-testid="search-label-episodes">{{ $strings.HeaderEpisodes }}</p>
+        <div class="bb-tv-search-rows">
+          <nuxt-link
+            v-for="(item, index) in episodeResults"
+            :key="item.libraryItem.recentEpisode.id"
+            :to="`/item/${item.libraryItem.id}/${item.libraryItem.recentEpisode.id}`"
+            class="bb-tv-search-result-row"
+            data-focusable
+            :data-testid="`search-episode-row-${index + 1}`"
+          >
+            <cards-episode-search-card :episode="item.libraryItem.recentEpisode" :library-item="item.libraryItem" />
+          </nuxt-link>
+        </div>
+      </section>
+
+      <section v-if="tagResults.length" class="bb-tv-search-section" data-testid="search-section-tags">
+        <p class="bb-tv-search-section-label" data-testid="search-label-tags">{{ $strings.LabelTags }}</p>
+        <div class="bb-tv-search-rows">
+          <nuxt-link
+            v-for="(tag, index) in tagResults"
+            :key="tag.name"
+            :to="`/bookshelf/library?filter=tags.${$encode(tag.name)}`"
+            class="bb-tv-search-result-row"
+            data-focusable
+            :data-testid="`search-tag-row-${index + 1}`"
+          >
             <cards-tag-search-card :tag="tag.name" />
           </nuxt-link>
         </div>
-      </template>
+      </section>
     </div>
-    <tv-on-screen-keyboard v-if="keyboardOpen" field-label="Search" :value="search || ''" @input="updateKeyboardValue" @confirm="finishKeyboardEditing" @close="finishKeyboardEditing" />
   </div>
 </template>
 
@@ -116,8 +167,7 @@ export default {
       seriesResults: [],
       authorResults: [],
       narratorResults: [],
-      tagResults: [],
-      keyboardOpen: false
+      tagResults: []
     }
   },
   computed: {
@@ -179,20 +229,9 @@ export default {
         this.runSearch(val)
       }, 500)
     },
-    openKeyboard() {
-      if (!this.isTvPlatform) {
-        this.setFocus()
-        return
-      }
-      this.keyboardOpen = true
-    },
     updateKeyboardValue(value) {
       this.search = value
       this.updateSearch(value)
-    },
-    finishKeyboardEditing() {
-      this.keyboardOpen = false
-      this.$nextTick(this.focusSearchControl)
     },
     clearSearch() {
       this.search = ''
@@ -230,11 +269,81 @@ export default {
 .bb-tv-search-bar {
   width: calc(100% - 96px);
   height: 60px;
-  margin: 46px 48px 30px;
+  margin: 46px 48px 15px;
 }
 
-.search-content {
+html[data-platform='webos'] .bb-tv-search-page .bb-tv-text-input-control.webos-focused,
+html[data-platform='webos'] .bb-tv-search-page .bb-tv-text-input-control:focus,
+html[data-platform='tizen'] .bb-tv-search-page .bb-tv-text-input-control.webos-focused,
+html[data-platform='tizen'] .bb-tv-search-page .bb-tv-text-input-control:focus,
+html[data-platform='webos'] .bb-tv-search-page .bb-tv-search-result-row.webos-focused,
+html[data-platform='webos'] .bb-tv-search-page .bb-tv-search-result-row:focus,
+html[data-platform='tizen'] .bb-tv-search-page .bb-tv-search-result-row.webos-focused,
+html[data-platform='tizen'] .bb-tv-search-page .bb-tv-search-result-row:focus {
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.bb-tv-search-content {
+  width: calc(100% - 96px);
   height: calc(100% - 136px);
   max-height: calc(100% - 136px);
+  margin: 0 48px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.bb-tv-search-section {
+  margin-top: 1px;
+}
+
+.bb-tv-search-section:first-of-type {
+  margin-top: 0;
+}
+
+.bb-tv-search-section-books + .bb-tv-search-section {
+  margin-top: 9px;
+}
+
+.bb-tv-search-section-label {
+  width: auto;
+  height: 16px;
+  display: inline-block;
+  margin: 0 0 18px;
+  color: #a0a6ac;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 16px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.bb-tv-search-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bb-tv-search-result-row {
+  width: 100%;
+  height: 72px;
+  display: block;
+  overflow: hidden;
+  color: #e6edf3;
+  background: #2f3030;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  outline: none;
+  text-decoration: none;
+}
+
+.bb-tv-search-result-row.webos-focused,
+.bb-tv-search-result-row:focus {
+  border-color: #1ad691;
+  background: #383838;
+}
+
+.bb-tv-search-result-row > * {
+  height: 100%;
 }
 </style>
