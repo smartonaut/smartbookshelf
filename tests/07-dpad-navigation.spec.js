@@ -654,6 +654,25 @@ test.describe('Account TV navigation', () => {
 // ── Tier 2b: drawer modal behavior ────────────────────────────────────────
 
 test.describe('Side drawer sign-out confirmation', () => {
+  test('Back closes the drawer and restores focus to the menu button', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/bookshelf', name: 'Bookshelf (drawer back)', auth: true })
+
+    await page.evaluate(() => {
+      const toggle = document.querySelector('[aria-label="Toggle navigation"]')
+      if (!toggle) throw new Error('Missing navigation toggle')
+      window.$nuxt?.$tvRemote?.setFocus(toggle)
+      if (!window.$nuxt?.$tvRemote) toggle.focus()
+    })
+
+    await nav.pressKey(page, 'Enter')
+    await expect(page.locator('#side-drawer-panel')).toHaveClass(/bb-tv-sidebar-expanded/)
+    await page.waitForFunction(() => !!document.activeElement?.closest?.('#side-drawer-panel'))
+
+    await nav.pressKey(page, 'Back')
+    await expect(page.locator('#side-drawer-panel')).not.toHaveClass(/bb-tv-sidebar-expanded/)
+    await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Toggle navigation')
+  })
+
   test('opens a remote-safe confirm modal and clears saved tokens only after confirm', async ({ page }) => {
     await BOOT_ROUTE(page, { path: '/#/bookshelf', name: 'Bookshelf (sign out confirm)', auth: true })
     await page.locator('[aria-label="Toggle navigation"]').click()
@@ -717,6 +736,33 @@ test.describe('TV Back stack', () => {
         if (event.detail?.action === 'back') window.__tvBackEvents += 1
       })
     })
+
+    await nav.pressKey(page, 'Back')
+    await expect(page).toHaveURL(/#\/bookshelf/)
+    expect(await page.evaluate(() => window.__tvBackEvents)).toBe(1)
+  })
+
+  test('back walks route history one step at a time before exiting from root', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/bookshelf', name: 'Bookshelf (deep back stack)', auth: true })
+    await page.evaluate(() => {
+      window.__tvBackEvents = 0
+      window.addEventListener('webos-media-key', (event) => {
+        if (event.detail?.action === 'back') window.__tvBackEvents += 1
+      })
+    })
+
+    await page.evaluate(() => window.$nuxt.$router.push('/search'))
+    await expect(page).toHaveURL(/#\/search/)
+    await page.evaluate(() => window.$nuxt.$router.push('/item/item-1'))
+    await expect(page).toHaveURL(/#\/item\/item-1/)
+
+    await nav.pressKey(page, 'Back')
+    await expect(page).toHaveURL(/#\/search/)
+    expect(await page.evaluate(() => window.__tvBackEvents)).toBe(0)
+
+    await nav.pressKey(page, 'Back')
+    await expect(page).toHaveURL(/#\/bookshelf/)
+    expect(await page.evaluate(() => window.__tvBackEvents)).toBe(0)
 
     await nav.pressKey(page, 'Back')
     await expect(page).toHaveURL(/#\/bookshelf/)
@@ -919,8 +965,7 @@ test.describe('TV Figma modals', () => {
 // ── Tier 2e: legacy modal focus safety ───────────────────────────────────
 
 test.describe('Legacy modal focus safety', () => {
-  async function openSettingsModal(page, methodName) {
-    await BOOT_ROUTE(page, { path: '/#/settings', name: `Settings (${methodName})`, auth: true, minFocusable: 5 })
+  async function waitForSettingsReady(page) {
     await page.waitForFunction(() => {
       const findSettingsVm = (vm, seen = new Set()) => {
         if (!vm || seen.has(vm)) return null
@@ -936,6 +981,11 @@ test.describe('Legacy modal focus safety', () => {
       const settings = findSettingsVm(window.$nuxt)
       return !!settings && settings.loading === false
     })
+  }
+
+  async function openSettingsModal(page, methodName) {
+    await BOOT_ROUTE(page, { path: '/#/settings', name: `Settings (${methodName})`, auth: true, minFocusable: 5 })
+    await waitForSettingsReady(page)
 
     await page.evaluate(async (method) => {
       const findSettingsVm = (vm, seen = new Set()) => {
@@ -1028,6 +1078,34 @@ test.describe('Legacy modal focus safety', () => {
 
     await nav.pressKey(page, 'Escape')
     await expect(page.getByRole('option', { name: /Black/ })).toHaveCount(0)
+  })
+
+  test('generic option dialog moves sequentially and restores focus to the opener', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/settings', name: 'Settings (theme dialog opener restore)', auth: true, minFocusable: 5 })
+    await waitForSettingsReady(page)
+
+    await page.evaluate(() => {
+      const row = document.querySelector('[data-testid="settings-theme-row"]')
+      if (!row) throw new Error('Missing theme settings row')
+      window.$nuxt?.$tvRemote?.setFocus(row)
+      if (!window.$nuxt?.$tvRemote) row.focus()
+    })
+    expect(await page.evaluate(() => document.activeElement?.dataset?.testid)).toBe('settings-theme-row')
+
+    await nav.pressKey(page, 'Enter')
+    await expect(page.getByRole('option', { name: /Black/ })).toBeVisible()
+    await waitForFocusedOptionText(page, 'Black')
+
+    await nav.pressKey(page, 'ArrowDown')
+    await waitForFocusedOptionText(page, 'Dark')
+    await nav.pressKey(page, 'ArrowDown')
+    await waitForFocusedOptionText(page, 'Light')
+    await nav.pressKey(page, 'ArrowUp')
+    await waitForFocusedOptionText(page, 'Dark')
+
+    await nav.pressKey(page, 'Back')
+    await expect(page.getByRole('option', { name: /Black/ })).toHaveCount(0)
+    await page.waitForFunction(() => document.activeElement?.dataset?.testid === 'settings-theme-row')
   })
 
   test('appbar library picker opens on library rows and traps D-pad focus', async ({ page }) => {

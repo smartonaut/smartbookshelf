@@ -1,5 +1,5 @@
 <template>
-  <div ref="wrapper" class="modal modal-bg bb-modal-backdrop w-full h-full max-h-screen fixed top-0 left-0 flex items-center justify-center z-50 opacity-0">
+  <div ref="wrapper" class="modal modal-bg bb-modal-backdrop w-full h-full max-h-screen fixed top-0 left-0 flex items-center justify-center z-50 opacity-0" :data-tv-initial-focus-selector="initialFocus || null">
     <div class="bb-modal-backdrop-top" />
 
     <slot name="outer" />
@@ -88,7 +88,7 @@ export default {
       setTimeout(() => {
         this.content.style.transform = 'scale(1)'
       }, 10)
-      setTimeout(() => this.focusInitialElement(), 180)
+      setTimeout(() => this.focusInitialElement({ preserveExisting: true }), 180)
       document.documentElement.classList.add('modal-open')
     },
     setHide() {
@@ -102,11 +102,17 @@ export default {
       console.log('Close modal event')
       this.show = false
     },
-    focusInitialElement(attempt = 0) {
+    focusInitialElement(options = {}, attempt = 0) {
+      if (typeof options === 'number') {
+        attempt = options
+        options = {}
+      }
       if (!this.initialFocus || !this.el?.parentNode) return
+      const active = document.activeElement
+      if (options.preserveExisting && active && active !== document.body && active !== document.documentElement && this.el.contains(active)) return
       const target = this.el.querySelector(this.initialFocus)
       if (!target) {
-        if (attempt < 8) setTimeout(() => this.focusInitialElement(attempt + 1), 32)
+        if (attempt < 8) setTimeout(() => this.focusInitialElement(options, attempt + 1), 32)
         return
       }
       if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1')
@@ -119,7 +125,7 @@ export default {
         target.focus()
       }
       if (document.activeElement !== target && attempt < 8) {
-        setTimeout(() => this.focusInitialElement(attempt + 1), 32)
+        setTimeout(() => this.focusInitialElement(options, attempt + 1), 32)
       }
     }
   },

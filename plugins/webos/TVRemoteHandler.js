@@ -12,6 +12,7 @@ class TVRemoteHandler {
     this._tizenKeysRegistered = false
     this.routeHistory = []
     this._suppressNextRouteRecord = false
+    this.focusRestoreStack = []
   }
 
   log(...args) {
@@ -257,7 +258,6 @@ class TVRemoteHandler {
     // pressing Left exits the drawer and restores focus to the page content.
     if (drawerOpen && direction === 'left') {
       store.commit('setShowSideDrawer', false)
-      this.scheduleInitialFocus({ delay: 40, attempts: 4, preferContent: true })
       return
     }
 
@@ -288,6 +288,12 @@ class TVRemoteHandler {
       if (preferred) this.setFocus(preferred)
       else if (onScreen.length) this.setFocus(onScreen[0])
       else if (drawerOpen) store.commit('setShowSideDrawer', false)
+      return
+    }
+
+    const sequentialTarget = this._getSequentialTarget(current, direction, root)
+    if (sequentialTarget) {
+      this.setFocus(sequentialTarget)
       return
     }
 
@@ -345,6 +351,29 @@ class TVRemoteHandler {
     if (focused.getAttribute('aria-expanded') !== 'false') return false
     focused.dispatchEvent(new CustomEvent('tv-dropdown-cycle', { detail: { direction }, bubbles: false }))
     return true
+  }
+
+  _getSequentialTarget(current, direction, root = null) {
+    const group = current?.closest?.('[data-tv-roving], [role="listbox"], [role="menu"], [role="menubar"], [role="radiogroup"], [role="tablist"]')
+    if (!group || (root && !root.contains(group))) return null
+
+    const role = group.getAttribute('role')
+    const explicitOrientation = group.getAttribute('aria-orientation')
+    const horizontalRoles = ['menubar', 'tablist']
+    const isHorizontal = explicitOrientation === 'horizontal' || (!explicitOrientation && horizontalRoles.includes(role))
+    const isExpectedDirection = isHorizontal
+      ? direction === 'left' || direction === 'right'
+      : direction === 'up' || direction === 'down'
+
+    if (!isExpectedDirection) return null
+
+    const focusable = this.getFocusableElements(group, true)
+    const index = focusable.indexOf(current)
+    if (index < 0) return null
+
+    const delta = (direction === 'down' || direction === 'right') ? 1 : -1
+    const nextIndex = Math.max(0, Math.min(focusable.length - 1, index + delta))
+    return focusable[nextIndex] || current
   }
 
   // Spatial pick following TV conventions:
@@ -566,6 +595,38 @@ class TVRemoteHandler {
     return !['button', 'checkbox', 'color', 'file', 'hidden', 'image', 'radio', 'range', 'reset', 'submit'].includes(type)
   }
 
+  _isUsableFocusTarget(el) {
+    if (!el || !el.isConnected || el === document.body || el === document.documentElement) return false
+    if (el.hasAttribute('data-tv-skip')) return false
+    const style = window.getComputedStyle(el)
+    if (style.display === 'none' || style.visibility === 'hidden' || el.offsetParent === null) return false
+    const rect = el.getBoundingClientRect()
+    return rect.width > 0 && rect.height > 0 && rect.right > 0 && rect.bottom > 0 && rect.left < window.innerWidth && rect.top < window.innerHeight
+  }
+
+  rememberFocusForOverlay() {
+    const current = this.getFocusedElement()
+    if (!this._isUsableFocusTarget(current)) return
+    if (current.closest('.modal, .bb-tv-modal-shell, #side-drawer-panel')) return
+
+    const last = this.focusRestoreStack[this.focusRestoreStack.length - 1]
+    if (last !== current) this.focusRestoreStack.push(current)
+    if (this.focusRestoreStack.length > 10) this.focusRestoreStack.shift()
+  }
+
+  restoreFocusAfterOverlay({ delay = 80, preferContent = true } = {}) {
+    setTimeout(() => {
+      while (this.focusRestoreStack.length) {
+        const target = this.focusRestoreStack.pop()
+        if (this._isUsableFocusTarget(target)) {
+          this.setFocus(target)
+          return
+        }
+      }
+      this.scheduleInitialFocus({ delay: 0, attempts: 4, preferContent })
+    }, delay)
+  }
+
   _isBackKey(key) {
     return key === 'Escape' || key === 'Back' || key === 'XF86Back' || key === 8 || key === 461 || key === 10009
   }
@@ -665,7 +726,7 @@ class TVRemoteHandler {
         this.routeHistory.pop()
       }
       const target = this.routeHistory[this.routeHistory.length - 1] || this._rootRoutePath(store)
-      this.routeHistory = target ? [target] : []
+      if (!this.routeHistory.length && target) this.routeHistory = [target]
       this._suppressNextRouteRecord = true
       router.replace(target)
       return
@@ -813,6 +874,17 @@ class TVRemoteHandler {
         return this.setFocus(focused)
       }
       const focusable = this.getFocusableElements(modalRoot)
+      const initialFocusSelector = modalRoot.getAttribute('data-tv-initial-focus-selector')
+      if (initialFocusSelector) {
+        try {
+          const initialTarget = modalRoot.querySelector(initialFocusSelector)
+          if (initialTarget && focusable.includes(initialTarget)) return this.setFocus(initialTarget)
+        } catch (e) {
+          this.log('Invalid modal initial focus selector:', initialFocusSelector, e)
+        }
+      }
+      const preferred = focusable.find((el) => el.hasAttribute('data-tv-initial-focus'))
+      if (preferred) return this.setFocus(preferred)
       if (focusable.length) return this.setFocus(focusable[0])
       return null
     }
@@ -890,7 +962,12 @@ export default ({ app }, inject) => {
   app.store.watch(
     (state) => state.globals.isModalOpen,
     (isOpen) => {
-      if (isOpen) tvRemote.scheduleInitialFocus({ delay: 80, attempts: 4 })
+      if (isOpen) {
+        tvRemote.rememberFocusForOverlay()
+        tvRemote.scheduleInitialFocus({ delay: 80, attempts: 4 })
+      } else {
+        tvRemote.restoreFocusAfterOverlay({ delay: 80, preferContent: true })
+      }
     }
   )
 
@@ -905,8 +982,12 @@ export default ({ app }, inject) => {
   app.store.watch(
     (state) => state.showSideDrawer,
     (isOpen) => {
-      if (isOpen) setTimeout(() => tvRemote.focusDrawer(), 80)
-      else tvRemote.scheduleInitialFocus({ delay: 80, attempts: 4, preferContent: true })
+      if (isOpen) {
+        tvRemote.rememberFocusForOverlay()
+        setTimeout(() => tvRemote.focusDrawer(), 80)
+      } else {
+        tvRemote.restoreFocusAfterOverlay({ delay: 80, preferContent: true })
+      }
     }
   )
 }
