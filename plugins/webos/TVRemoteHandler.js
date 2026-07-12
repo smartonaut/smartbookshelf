@@ -24,9 +24,15 @@ class TVRemoteHandler {
     this._keydownHandler = this.handleKeydown.bind(this)
     this._keyupHandler = this.handleKeyup.bind(this)
     this._focusinHandler = this.handleFocusin.bind(this)
+    this._clickHandler = this.handleClick.bind(this)
     document.addEventListener('keydown', this._keydownHandler)
     document.addEventListener('keyup', this._keyupHandler)
     document.addEventListener('focusin', this._focusinHandler)
+    // Magic Remote / mouse pointer clicks (e.g. a webOS Magic Remote's cursor mode)
+    // fire a click without ever moving document.activeElement — several tv-* controls
+    // even call preventDefault() on mousedown to suppress native focus-follows-click.
+    // Without this, D-pad navigation loses its anchor after any pointer interaction.
+    document.addEventListener('click', this._clickHandler, true)
     this.log('Initialized')
   }
 
@@ -68,6 +74,7 @@ class TVRemoteHandler {
     document.removeEventListener('keydown', this._keydownHandler)
     document.removeEventListener('keyup', this._keyupHandler)
     document.removeEventListener('focusin', this._focusinHandler)
+    document.removeEventListener('click', this._clickHandler, true)
     if (this._initialFocusTimer) {
       clearTimeout(this._initialFocusTimer)
       this._initialFocusTimer = null
@@ -84,6 +91,21 @@ class TVRemoteHandler {
       if (prev !== el) prev.classList.remove('webos-focused')
     })
     this.focusedElement = el
+  }
+
+  // Runs on every click regardless of input device. A Magic Remote pointer click
+  // (or any mouse click) never moves document.activeElement on its own for
+  // [data-focusable] divs/spans, and several tv-* controls explicitly block the
+  // browser's default focus-follows-mousedown behavior. Re-asserting focus here
+  // keeps document.activeElement (and this.focusedElement) pointed at whatever was
+  // last clicked, so D-pad navigation always has a valid anchor to resume from.
+  handleClick(event) {
+    if (!this.enabled) return
+    const target = event.target
+    if (!target || typeof target.closest !== 'function') return
+    const candidate = target.closest('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [data-focusable], [tabindex]')
+    if (!candidate || candidate === document.activeElement) return
+    this.setFocus(candidate)
   }
 
   handleKeydown(event) {

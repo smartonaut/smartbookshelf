@@ -1108,24 +1108,26 @@ test.describe('Legacy modal focus safety', () => {
     await page.waitForFunction(() => document.activeElement?.dataset?.testid === 'settings-theme-row')
   })
 
-  test('appbar library picker opens on library rows and traps D-pad focus', async ({ page }) => {
-    await BOOT_ROUTE(page, { path: '/#/bookshelf', name: 'Bookshelf (library picker modal)', auth: true })
+  test('appbar library chips switch directly without opening a redundant picker overlay', async ({ page }) => {
+    await BOOT_ROUTE(page, { path: '/#/bookshelf', name: 'Bookshelf (library chip switch)', auth: true })
 
+    // Default seeded library is the single "book" library, so the Audiobooks chip starts active.
+    await expect(page.locator('.bb-tv-library-chip').first()).toHaveClass(/bb-tv-library-chip-active/)
+
+    // Clicking the Podcasts chip should switch directly (only one podcast library exists)
+    // instead of opening the legacy library-list overlay on top of an already-surfaced selector.
+    await page.locator('.bb-tv-library-chip').nth(1).click()
+    await page.waitForFunction(() => window.$nuxt?.$store?.state.libraries.currentLibraryId === 'pod-lib')
+
+    await expect(page.getByRole('option', { name: /Podcasts/ })).toHaveCount(0)
+    await expect(page.locator('.bb-tv-library-chip').nth(1)).toHaveClass(/bb-tv-library-chip-active/)
+    await expect(page.locator('.bb-tv-library-chip').first()).not.toHaveClass(/bb-tv-library-chip-active/)
+
+    // Switching back to Audiobooks should likewise be a direct switch, no overlay.
     await page.locator('.bb-tv-library-chip').first().click()
-    await expect(page.getByRole('option', { name: /Audiobooks/ })).toBeVisible()
-    await page.waitForTimeout(120)
-
-    await waitForFocusedOptionText(page, 'Audiobooks')
-    expect(await page.evaluate(() => document.activeElement?.getAttribute('role'))).toBe('option')
-    expect(await page.evaluate(() => document.activeElement?.textContent || '')).toContain('Audiobooks')
-    await expectNoUnreachableClickables(page, 'library picker modal')
-
-    await nav.pressKey(page, 'ArrowDown')
-    await waitForFocusedOptionText(page, 'Podcasts')
-    expect(await page.evaluate(() => document.activeElement?.textContent || '')).toContain('Podcasts')
-
-    await nav.pressKey(page, 'Escape')
+    await page.waitForFunction(() => window.$nuxt?.$store?.state.libraries.currentLibraryId === 'lib-1')
     await expect(page.getByRole('option', { name: /Audiobooks/ })).toHaveCount(0)
+    await expect(page.locator('.bb-tv-library-chip').first()).toHaveClass(/bb-tv-library-chip-active/)
   })
 
   test('player chapters modal focuses chapter rows instead of the close icon', async ({ page }) => {
