@@ -20,7 +20,7 @@
         type="button"
         class="bb-tv-library-chip"
         :class="{ 'bb-tv-library-chip-active': !isPodcastLibrary }"
-        @click="clickShowLibraryModal"
+        @click="clickLibraryChip('book')"
       >
         <span class="material-symbols fill">menu_book</span>
         <span>Audiobooks</span>
@@ -30,7 +30,7 @@
         type="button"
         class="bb-tv-library-chip"
         :class="{ 'bb-tv-library-chip-active': isPodcastLibrary }"
-        @click="clickShowLibraryModal"
+        @click="clickLibraryChip('podcast')"
       >
         <span class="material-symbols fill">podcasts</span>
         <span>Podcasts</span>
@@ -169,7 +169,22 @@ export default {
         })
       }
     },
-    clickShowLibraryModal() {
+    async clickLibraryChip(mediaType) {
+      const matches = this.$store.getters['libraries/getLibrariesByMediaType'](mediaType)
+      if (!matches.length) {
+        this.$toast.error(mediaType === 'podcast' ? 'No podcast library found' : 'No audiobook library found')
+        return
+      }
+
+      await this.$hapticsImpact()
+
+      if (matches.length === 1) {
+        await this.$store.dispatch('libraries/selectLibrary', matches[0].id)
+        return
+      }
+
+      // More than one library of this media type: let the user pick which one
+      this.$store.commit('libraries/setModalMediaTypeFilter', mediaType)
       this.$store.commit('libraries/setShowModal', true)
     },
     back() {

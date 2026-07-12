@@ -5,6 +5,7 @@ export const state = () => ({
   lastLoad: 0,
   currentLibraryId: '',
   showModal: false,
+  modalMediaTypeFilter: null,
   issues: 0,
   filterData: null,
   numUserPlaylists: 0,
@@ -30,6 +31,9 @@ export const getters = {
   },
   getLibraryIsAudiobooksOnly: (state, getters) => {
     return !!getters.getCurrentLibrarySettings?.audiobooksOnly
+  },
+  getLibrariesByMediaType: (state) => (mediaType) => {
+    return state.libraries.filter(lib => lib.mediaType === mediaType)
   }
 }
 
@@ -62,6 +66,16 @@ export const actions = {
         return false
       })
   },
+  // Switch the current library. Returns true on success, false on failure.
+  async selectLibrary({ state, dispatch }, libraryId) {
+    if (libraryId === state.currentLibraryId) return true
+    const result = await dispatch('fetch', libraryId)
+    if (!result) return false
+    this.$eventBus.$emit('library-changed', libraryId)
+    this.$localStore.setLastLibraryId(libraryId)
+    return true
+  },
+
   // Return true if calling load
   load({ state, commit, rootState }) {
     if (!rootState.user || !rootState.user.user) {
@@ -103,6 +117,9 @@ export const actions = {
 export const mutations = {
   setShowModal(state, val) {
     state.showModal = val
+  },
+  setModalMediaTypeFilter(state, val) {
+    state.modalMediaTypeFilter = val
   },
   setLastLoad(state, val) {
     state.lastLoad = val
