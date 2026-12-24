@@ -15,13 +15,19 @@
         <table class="text-xs tracksTable">
           <tr>
             <th class="text-left">{{ $strings.LabelFilename }}</th>
+            <th class="text-left">{{ $strings.LabelFormat }}</th>
             <th class="text-center w-16">{{ $strings.LabelDuration }}</th>
+            <th class="text-right w-24">{{ $strings.LabelSize }}</th>
           </tr>
           <template v-for="track in tracks">
             <tr :key="track.index">
               <td>{{ (track.metadata && track.metadata.filename) || track.title || 'Unknown' }}</td>
+              <td>{{ formatLabel(track) }}</td>
               <td class="font-mono text-center w-16">
                 {{ $secondsToTimestamp(track.duration) }}
+              </td>
+              <td class="font-mono text-right w-24">
+                {{ track.metadata && track.metadata.size ? $bytesPretty(track.metadata.size) : '' }}
               </td>
             </tr>
           </template>
@@ -49,6 +55,16 @@ export default {
   methods: {
     clickBar() {
       this.showTracks = !this.showTracks
+    },
+    formatLabel(track) {
+      const parts = []
+      const ext = ((track.metadata && track.metadata.ext) || '').replace(/^\./, '').toUpperCase()
+      if (ext) parts.push(ext)
+      if (track.codec) parts.push(String(track.codec).toUpperCase())
+      if (track.bitRate) parts.push(`${Math.round(track.bitRate / 1000)} kbit/s`)
+      if (track.channelLayout) parts.push(track.channelLayout)
+      else if (track.channels) parts.push(`${track.channels} Kanaele`)
+      return parts.join(' · ') || '—'
     }
   },
   mounted() {}
