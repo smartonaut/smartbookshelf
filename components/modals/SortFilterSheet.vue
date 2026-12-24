@@ -13,15 +13,15 @@
   >
     <div class="bb-tv-sort-handle" data-testid="sort-filter-handle" />
     <header class="bb-tv-sort-header" data-testid="sort-filter-header">
-      <h2>Sort &amp; Filter</h2>
+      <h2>{{ $strings.HeaderSortFilter }}</h2>
       <button type="button" class="bb-tv-sort-close" data-testid="sort-filter-close" @click="close">
         <span class="material-symbols">close</span>
-        <span>CLOSE</span>
+        <span>{{ $strings.ButtonClose }}</span>
       </button>
     </header>
 
     <section class="bb-tv-sort-column" data-testid="sort-filter-sort-column">
-      <p class="bb-tv-sort-eyebrow">SORT BY</p>
+      <p class="bb-tv-sort-eyebrow">{{ $strings.HeaderSortBy }}</p>
       <button
         v-for="(item, index) in sortOptions"
         :key="item.key"
@@ -41,7 +41,7 @@
     </section>
 
     <section class="bb-tv-filter-column" data-testid="sort-filter-filter-column">
-      <p class="bb-tv-sort-eyebrow">FILTER</p>
+      <p class="bb-tv-sort-eyebrow">{{ $strings.HeaderFilter }}</p>
       <button
         v-for="(item, index) in filterOptions"
         :key="item.value"
@@ -80,23 +80,23 @@ export default {
     },
     sortOptions() {
       return [
-        { key: 'recently-added', text: 'Recently Added', orderBy: 'addedAt', descending: true },
-        { key: 'title-asc', text: 'Title (A-Z)', orderBy: 'media.metadata.title', descending: false },
-        { key: 'title-desc', text: 'Title (Z-A)', orderBy: 'media.metadata.title', descending: true },
-        { key: 'author-asc', text: 'Author (A-Z)', orderBy: 'media.metadata.authorNameLF', descending: false },
-        { key: 'progress', text: 'Progress', orderBy: 'progress', descending: false },
-        { key: 'duration', text: 'Duration', orderBy: 'media.duration', descending: true }
+        { key: 'recently-added', text: this.$strings.LabelRecentlyAdded, orderBy: 'addedAt', descending: true },
+        { key: 'title-asc', text: `${this.$strings.LabelTitle} (A-Z)`, orderBy: 'media.metadata.title', descending: false },
+        { key: 'title-desc', text: `${this.$strings.LabelTitle} (Z-A)`, orderBy: 'media.metadata.title', descending: true },
+        { key: 'author-asc', text: `${this.$strings.LabelAuthor} (A-Z)`, orderBy: 'media.metadata.authorNameLF', descending: false },
+        { key: 'progress', text: this.$strings.LabelProgress, orderBy: 'progress', descending: false },
+        { key: 'duration', text: this.$strings.LabelDuration, orderBy: 'media.duration', descending: true }
       ]
     },
     filterOptions() {
       return [
-        { testId: 'all', text: 'All Items', value: 'all' },
-        { testId: 'downloaded', text: 'Downloaded Only', value: 'downloaded' },
-        { testId: 'unfinished', text: 'Unfinished', value: 'progress.not-finished' },
-        { testId: 'finished', text: 'Finished', value: 'progress.finished' },
-        { testId: 'favorites', text: 'Favorites', value: 'favorites' },
-        { testId: 'books', text: 'Books', value: 'mediaType.book' },
-        { testId: 'podcasts', text: 'Podcasts', value: 'mediaType.podcast' }
+        { testId: 'all', text: this.$strings.LabelAll, value: 'all' },
+        { testId: 'downloaded', text: this.$strings.LabelDownloaded, value: 'downloaded' },
+        { testId: 'unfinished', text: this.$strings.LabelNotFinished, value: 'progress.not-finished' },
+        { testId: 'finished', text: this.$strings.LabelFinished, value: 'progress.finished' },
+        { testId: 'favorites', text: this.$strings.LabelFavorites, value: 'favorites' },
+        { testId: 'books', text: this.$strings.LabelBooks, value: 'mediaType.book' },
+        { testId: 'podcasts', text: this.$strings.LabelPodcasts, value: 'mediaType.podcast' }
       ]
     },
     selectedSortKey() {

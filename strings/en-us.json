@@ -377,5 +377,15 @@
   "LabelFiles": "Files",
   "LabelFormat": "Format",
   "LabelPublished": "Published",
-  "LabelPublisher": "Publisher"
+  "LabelPublisher": "Publisher",
+  "HeaderSortFilter": "Sort & Filter",
+  "HeaderSortBy": "SORT BY",
+  "HeaderFilter": "FILTER",
+  "LabelFavorites": "Favorites",
+  "ButtonClose": "Close",
+  "ToolbarSort": "Sort",
+  "ToolbarFilter": "Filter",
+  "LabelGridView": "Grid View",
+  "LabelListView": "List View",
+  "LabelItems": "items"
 }

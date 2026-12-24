@@ -377,5 +377,15 @@
   "LabelFiles": "Dateien",
   "LabelFormat": "Format",
   "LabelPublished": "Erschienen",
-  "LabelPublisher": "Verlag"
+  "LabelPublisher": "Verlag",
+  "HeaderSortFilter": "Sortieren & Filtern",
+  "HeaderSortBy": "SORTIEREN NACH",
+  "HeaderFilter": "FILTERN",
+  "LabelFavorites": "Favoriten",
+  "ButtonClose": "Schließen",
+  "ToolbarSort": "Sortierung",
+  "ToolbarFilter": "Filter",
+  "LabelGridView": "Rasteransicht",
+  "LabelListView": "Listenansicht",
+  "LabelItems": "Einträge"
 }

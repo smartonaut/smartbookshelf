@@ -43,6 +43,12 @@ class TVRemoteHandler {
     this.log('Initialized')
   }
 
+  _hasOverlayOpen() {
+    if (this._getOpenModalRoot()) return true
+    const store = window.$nuxt?.$store
+    return !!(store?.state?.showSideDrawer)
+  }
+
   _clearHeldKeys() {
     this._heldKeys.clear()
     this._heldSince = {}
@@ -150,6 +156,9 @@ class TVRemoteHandler {
       }
     }
 
+    // In Dialogen / im Seitenmenue gibt es nichts zu scrollen: gehaltene Pfeiltasten
+    // MUESSEN weiter durch die Eintraege springen (sonst wirkt der Dialog tot).
+    const inOverlay = this._hasOverlayOpen()
     switch (key) {
       case 'ArrowUp':
       case 'Up':
@@ -158,11 +167,15 @@ class TVRemoteHandler {
         if (!isHeld) {
           this._heldKeys.add(key)
           this._heldSince[key] = Date.now()
-          // 3-second hold on Up → jump to the appbar toolbar
-          this._upHoldTimer = setTimeout(() => {
-            this._upHoldTimer = null
-            this._focusAppbar()
-          }, 3000)
+          if (!inOverlay) {
+            // 3-second hold on Up → jump to the appbar toolbar
+            this._upHoldTimer = setTimeout(() => {
+              this._upHoldTimer = null
+              this._focusAppbar()
+            }, 3000)
+          }
+          this.navigateFocus('up')
+        } else if (inOverlay) {
           this.navigateFocus('up')
         } else {
           // Key held down: scroll content instead of jumping between elements
@@ -176,6 +189,8 @@ class TVRemoteHandler {
         if (!isHeld) {
           this._heldKeys.add(key)
           this._heldSince[key] = Date.now()
+          this.navigateFocus('down')
+        } else if (inOverlay) {
           this.navigateFocus('down')
         } else {
           this._scrollInDirection('down')

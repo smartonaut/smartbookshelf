@@ -3,19 +3,19 @@
     <div id="bookshelf-toolbar" class="bb-tv-toolbar">
       <button type="button" class="bb-tv-toolbar-chip" @click="showSortFilterMenu = true">
         <span class="material-symbols">swap_vert</span>
-        <span>Sort: {{ sortLabel }}</span>
+        <span>{{ $strings.ToolbarSort }}: {{ sortLabel }}</span>
         <span class="material-symbols">expand_more</span>
       </button>
 
       <button type="button" class="bb-tv-toolbar-chip" @click="showSortFilterMenu = true">
         <span class="material-symbols">filter_alt</span>
-        <span>Filter: {{ filterLabel }}</span>
+        <span>{{ $strings.ToolbarFilter }}: {{ filterLabel }}</span>
         <span v-show="hasFilters" class="bb-tv-toolbar-dot" />
       </button>
 
       <button v-if="page == 'library' || page == 'home' || seriesBookPage" type="button" class="bb-tv-toolbar-chip" @click="changeView">
         <span class="material-symbols">{{ !bookshelfListView ? 'grid_view' : 'view_list' }}</span>
-        <span>{{ !bookshelfListView ? 'Grid View' : 'List View' }}</span>
+        <span>{{ !bookshelfListView ? $strings.LabelGridView : $strings.LabelListView }}</span>
       </button>
 
       <button v-if="seriesBookPage" type="button" class="bb-tv-toolbar-icon" aria-label="Download series" @click="downloadSeries">
@@ -94,7 +94,7 @@ export default {
     },
     entityTitle() {
       if (this.page === 'home') {
-        return 'items'
+        return this.$strings.LabelItems
       } else if (this.page === 'library') {
         return this.isPodcast ? this.$strings.LabelPodcasts : this.$strings.LabelBooks
       } else if (this.page === 'playlists') {
@@ -109,16 +109,27 @@ export default {
       return ''
     },
     sortLabel() {
-      if (!this.settings.mobileOrderBy) return 'Recently Added'
-      if (this.settings.mobileOrderBy === 'addedAt') return 'Recently Added'
-      if (this.settings.mobileOrderBy === 'media.metadata.title') return this.settings.mobileOrderDesc ? 'Title (Z-A)' : 'Title (A-Z)'
-      if (this.settings.mobileOrderBy === 'media.metadata.authorNameLF') return 'Author'
-      if (this.settings.mobileOrderBy === 'media.duration') return 'Duration'
+      if (!this.settings.mobileOrderBy) return this.$strings.LabelRecentlyAdded
+      if (this.settings.mobileOrderBy === 'addedAt') return this.$strings.LabelRecentlyAdded
+      if (this.settings.mobileOrderBy === 'media.metadata.title') return `${this.$strings.LabelTitle} ${this.settings.mobileOrderDesc ? '(Z-A)' : '(A-Z)'}`
+      if (this.settings.mobileOrderBy === 'media.metadata.authorNameLF') return this.$strings.LabelAuthor
+      if (this.settings.mobileOrderBy === 'media.duration') return this.$strings.LabelDuration
+      if (this.settings.mobileOrderBy === 'progress') return this.$strings.LabelProgress
       return 'Custom'
     },
     filterLabel() {
-      if (!this.settings.mobileFilterBy || this.settings.mobileFilterBy === 'all') return 'All'
-      return String(this.settings.mobileFilterBy).replace(/_/g, ' ')
+      const by = this.settings.mobileFilterBy
+      if (!by || by === 'all') return this.$strings.LabelAll
+      const map = {
+        downloaded: this.$strings.LabelDownloaded,
+        'progress.not-finished': this.$strings.LabelNotFinished,
+        'progress.finished': this.$strings.LabelFinished,
+        favorites: this.$strings.LabelFavorites,
+        'mediaType.book': this.$strings.LabelBooks,
+        'mediaType.podcast': this.$strings.LabelPodcasts
+      }
+      if (map[by]) return map[by]
+      return String(by).replace(/_/g, ' ')
     },
     toolbarCountLabel() {
       if (this.selectedSeriesName) return `${this.selectedSeriesName} (${this.$formatNumber(this.totalEntities)})`
