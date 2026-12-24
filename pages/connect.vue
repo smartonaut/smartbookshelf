@@ -12,9 +12,26 @@
 
       <!-- Saved servers card -->
       <div class="bb-connect-card bb-connect-card--servers" data-testid="connect-saved-servers-card">
-        <p class="bb-connect-eyebrow">SAVED SERVERS</p>
+        <p class="bb-connect-eyebrow">SAVED SERVERS<template v-if="scanning"><span class="bb-connect-scan-hint"> &middot; SCANNING NETWORK&hellip; {{ scanProgress }}%</span></template><template v-else-if="scanMessage"><span class="bb-connect-scan-hint"> &middot; {{ scanMessage }}</span></template></p>
 
         <ul class="bb-connect-servers">
+          <li
+            v-for="server in foundServers"
+            :key="server.id"
+            class="bb-connect-server-row bb-connect-server-row-found"
+            data-focusable
+            :data-testid="`connect-found-row-${server.address}`"
+            tabindex="-1"
+            role="button"
+            :aria-label="`Use discovered ${server.address}`"
+            @click="useFoundServer(server)"
+            @focus="useFoundServer(server, { silent: true })"
+          >
+            <div class="bb-connect-server-meta">
+              <div class="bb-connect-server-name">{{ server.name }}</div>
+              <div class="bb-connect-server-address">{{ server.address }}</div>
+            </div>
+          </li>
           <li
             v-for="server in savedServers"
             :key="server.id"
@@ -46,10 +63,16 @@
           </li>
         </ul>
 
-        <button type="button" class="bb-connect-add-server" data-testid="connect-add-server" @click="addNewServer">
-          <span class="material-symbols" style="font-size:16px;color:rgb(var(--color-accent))">add</span>
-          <span>ADD NEW SERVER</span>
-        </button>
+        <div class="bb-connect-actions">
+          <button type="button" class="bb-connect-add-server" data-testid="connect-add-server" @click="addNewServer">
+            <span class="material-symbols" style="font-size:16px;color:rgb(var(--color-accent))">add</span>
+            <span>ADD NEW SERVER</span>
+          </button>
+          <button type="button" class="bb-connect-add-server bb-connect-scan-server" data-testid="connect-scan-server" :disabled="scanning" @click="scanNetwork">
+            <span class="material-symbols" style="font-size:16px;color:rgb(var(--color-accent))">wifi_find</span>
+            <span>{{ scanning ? 'SCANNING&hellip;' : 'SEARCH NETWORK' }}</span>
+          </button>
+        </div>
       </div>
 
       <div class="bb-connect-spacer" />
@@ -214,6 +237,10 @@ export default {
       addressError: '',
       errorMessage: '',
       savedServers: [],
+      foundServers: [],
+      scanning: false,
+      scanProgress: 0,
+      scanMessage: '',
       focusedServerId: null,
       deviceData: null
     }
@@ -233,6 +260,9 @@ export default {
       this.errorMessage = this.$route.query.error
     } else if (last?.token) {
       await this.resumeSavedSession(last)
+    } else if (!this.savedServers.length && !this.address) {
+      // Erster Start: Server im eigenen Netz suchen und Adresse selbst eintragen
+      this.scanNetwork()
     }
   },
   methods: {
@@ -254,6 +284,106 @@ export default {
         'bb-connect-input-control-active': this.focusedField === field || this.editingField === field,
         'bb-connect-input-control-editing': this.editingField === field,
         'bb-connect-input-control-error': !!options.error
+      }
+    },
+    useFoundServer(server, options = {}) {
+      if (!server) return
+      this.address = server.address || ''
+      this.focusedField = 'address'
+      if (!options.silent && this.username === '') this.focusedField = this.focusedField || 'username'
+    },
+    getLocalIp() {
+      return new Promise((resolve) => {
+        try {
+          const pc = new RTCPeerConnection({ iceServers: [] })
+          const ips = {}
+          let done = false
+          const finish = () => {
+            if (done) return
+            done = true
+            try { pc.close() } catch (e) {}
+            resolve(Object.keys(ips)[0] || null)
+          }
+          pc.onicecandidate = (e) => {
+            if (!e.candidate) { finish(); return }
+            const m = /([0-9]{1,3}(\.[0-9]{1,3}){3})/.exec(e.candidate.candidate || '')
+            if (m && !m[1].startsWith('0.') && !m[1].startsWith('127.')) ips[m[1]] = 1
+          }
+          pc.createDataChannel('probe')
+          pc.createOffer().then((offer) => pc.setLocalDescription(offer)).catch(() => finish())
+          setTimeout(finish, 1500)
+        } catch (e) {
+          resolve(null)
+        }
+      })
+    },
+    probeHost(host, port) {
+      return new Promise((resolve) => {
+        let finished = false
+        const finish = (ok) => { if (!finished) { finished = true; resolve(ok) } }
+        try {
+          const xhr = new XMLHttpRequest()
+          xhr.open('GET', `http://${host}:${port}/healthcheck`, true)
+          xhr.timeout = 700
+          xhr.onload = () => finish(xhr.status >= 200 && xhr.status < 300)
+          xhr.onerror = () => finish(false)
+          xhr.ontimeout = () => finish(false)
+          xhr.send()
+        } catch (e) {
+          finish(false)
+        }
+      })
+    },
+    async scanHosts(hosts, port, found) {
+      let next = 0
+      let done = 0
+      const total = hosts.length
+      const worker = async () => {
+        while (next < total) {
+          const host = hosts[next++]
+          const ok = await this.probeHost(host, port)
+          done++
+          this.scanProgress = Math.round((done / total) * 100)
+          if (ok && !found.includes(`http://${host}:${port}`)) found.push(`http://${host}:${port}`)
+        }
+      }
+      const workers = []
+      for (let i = 0; i < 48; i++) workers.push(worker())
+      await Promise.all(workers)
+    },
+    async scanNetwork() {
+      if (this.scanning) return
+      this.scanning = true
+      this.scanProgress = 0
+      this.scanMessage = ''
+      try {
+        const port = 13378
+        const subnets = []
+        const localIp = await this.getLocalIp()
+        if (localIp) {
+          const parts = localIp.split('.')
+          if (parts.length === 4) subnets.push(parts.slice(0, 3).join('.'))
+        }
+        if (!subnets.length) subnets.push('192.168.1', '192.168.0', '192.168.2', '192.168.178')
+        const found = []
+        for (const subnet of subnets) {
+          const hosts = []
+          for (let i = 1; i <= 254; i++) hosts.push(`${subnet}.${i}`)
+          await this.scanHosts(hosts, port, found)
+          if (found.length) break
+        }
+        this.foundServers = found.map((address) => ({ id: `found-${address}`, name: 'Audiobookshelf', address }))
+        if (!this.foundServers.length) {
+          this.scanMessage = 'NO SERVER FOUND'
+        } else {
+          this.scanMessage = this.foundServers.length === 1 ? '1 SERVER FOUND' : `${this.foundServers.length} SERVERS FOUND`
+          if (!this.address) {
+            this.address = this.foundServers[0].address
+            this.focusedField = 'address'
+          }
+        }
+      } finally {
+        this.scanning = false
       }
     },
     populateFromServer(server) {
@@ -541,6 +671,32 @@ export default {
   top: 265px;
   height: 290px;
   padding-bottom: 11px;
+}
+
+.bb-connect-actions {
+  display: flex;
+  gap: 12px;
+  flex: 0 0 48px;
+  height: 48px;
+}
+
+.bb-connect-actions .bb-connect-add-server {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.bb-connect-scan-server[disabled] {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.bb-connect-scan-hint {
+  color: rgb(var(--color-accent));
+  margin-left: 8px;
+}
+
+.bb-connect-server-row-found .bb-connect-server-name {
+  color: #1ad691;
 }
 
 .bb-connect-card--signin {

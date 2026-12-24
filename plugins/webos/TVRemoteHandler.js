@@ -724,6 +724,9 @@ class TVRemoteHandler {
     }
     const fullPath = route?.fullPath || route?.path || this._currentRouteFullPath(window.$nuxt?.$router)
     if (!fullPath || this.routeHistory[this.routeHistory.length - 1] === fullPath) return
+    // Platzhalter-Startseite und Anmelde-Bounce (/connect -> /bookshelf beim
+    // automatischen Resume) gehoeren nicht in den Back-Stack.
+    if (fullPath === '/' || fullPath === '/connect' || fullPath.startsWith('/connect?')) return
     this.routeHistory.push(fullPath)
     if (this.routeHistory.length > 50) this.routeHistory.shift()
   }
@@ -755,6 +758,15 @@ class TVRemoteHandler {
     }
 
     this.emitMediaKey('back')
+    // Wurzel-Route: webOS' eigenen Beenden-Dialog zeigen ("App beenden?").
+    // Ohne das ist die Zuruecktaste auf der Buecher-/Albumliste ein toter Knopf.
+    try {
+      if (window.PalmSystem && typeof window.PalmSystem.platformBack === 'function') {
+        window.PalmSystem.platformBack()
+      }
+    } catch (error) {
+      this.log('platformBack failed', error)
+    }
   }
 
   handleBack() {

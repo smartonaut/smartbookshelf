@@ -15,14 +15,14 @@ export default {
   },
 
   head: {
-    title: 'Bigbookshelf',
+    title: 'SmartBookShelf',
     htmlAttrs: {
       lang: 'en'
     },
     meta: [
       { charset: 'utf-8' },
       { name: 'viewport', content: 'width=1920, height=1080, user-scalable=no' },
-      { hid: 'description', name: 'description', content: 'Bigbookshelf - Self-hosted audiobook and podcast client for Smart TVs' },
+      { hid: 'description', name: 'description', content: 'SmartBookShelf - Self-hosted audiobook and podcast client for Smart TVs' },
       { name: 'format-detection', content: 'telephone=no' }
     ],
     script: [],

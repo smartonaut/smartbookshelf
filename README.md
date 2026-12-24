@@ -1,4 +1,29 @@
-# Bigbookshelf (BBS)
+# SmartBookShelf
+
+Audiobookshelf-Client für Smart TVs (LG webOS) — Fork von
+[KTheMan/bigbookshelf](https://github.com/KTheMan/bigbookshelf), der seinerseits auf dem
+[Audiobookshelf Android app](https://github.com/advplyr/audiobookshelf-app) Codebase aufbaut.
+
+Dieser Fork steht wie das Original unter der **GNU General Public License v3.0**
+(Änderungen sind im Quellcode dokumentiert, siehe „Änderungen in diesem Fork“).
+
+## Änderungen in diesem Fork (Smartys)
+
+- **Netzwerk-Autosuche**: Beim ersten Start ohne gespeicherten Server (und per
+  Schaltfläche **SEARCH NETWORK** auf der Verbindungsseite) ermittelt die App ihre
+  LAN-IP und sucht das Subnetz nach einem Audiobookshelf-Server durch
+  (Port 13378, Pfad `/healthcheck`, 48 gleichzeitige Prüfungen, 700 ms Timeout).
+  Ein Treffer erscheint als grüne Zeile in der Server-Liste und trägt die Adresse
+  ins Eingabefeld ein.
+- **Zurück-Taste**: Auf der Wurzel-Route (Bücherliste) öffnet die Zurück-Taste den
+  webOS-Beenden-Dialog (`PalmSystem.platformBack()`), statt wirkungslos zu bleiben.
+  Platzhalter-Startroute `/` und der `/connect`-Bounce beim automatischen Resume
+  landen nicht mehr im Back-Stack.
+- **Name & Erscheinungsbild**: App-Titel **SmartBookShelf**, eigenes Icon und
+  Splash-Screen (Icon im Smartys-Stil: dunkles Navy, goldene Kopfhörer,
+  Augen-Medaillon mit S-Pupille), `assets/icon.png`, `assets/largeIcon.png`,
+  `assets/splash.png`.
+- **Tizen**: nicht gepflegt in diesem Fork (Fokus LG webOS).
 
 An [Audiobookshelf](https://www.audiobookshelf.org/) client for Smart TVs — LG webOS and Samsung Tizen.
 
@@ -272,6 +297,8 @@ This project is licensed under the [GNU General Public License v3.0](LICENSE) �
 - [Audiobookshelf Android app](https://github.com/advplyr/audiobookshelf-app) — the foundation for this project
 - [Nuxt.js](https://nuxtjs.org/) — the web framework
 - [Tailwind CSS](https://tailwindcss.com/) — the CSS framework
+- [Bigbookshelf](https://github.com/KTheMan/bigbookshelf) by KTheMan — the upstream project this fork is based on
+- Smartys (smartonaut) — webOS fork, network discovery and branding
 
 ## Disclaimer
 

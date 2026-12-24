@@ -18,7 +18,7 @@ function escapeXml(value) {
 
 const app = {
   id: 'com.bigbookshelf.tv',
-  title: 'Bigbookshelf',
+  title: 'SmartBookShelf',
   vendor: 'KTheMan',
   description: 'Audiobookshelf client for Smart TVs',
   widgetId: 'http://bigbookshelf.tv',

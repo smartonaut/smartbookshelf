@@ -4,7 +4,7 @@
   "vendor": "KTheMan",
   "type": "web",
   "main": "index.html",
-  "title": "Bigbookshelf",
+  "title": "SmartBookShelf",
   "icon": "assets/icon.png",
   "largeIcon": "assets/largeIcon.png",
   "uiRevision": 2,
