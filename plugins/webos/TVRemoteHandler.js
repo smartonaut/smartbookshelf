@@ -132,7 +132,11 @@ class TVRemoteHandler {
 
   handleKeydown(event) {
     if (!this.enabled) return
-    const key = event.key && event.key !== 'Unidentified' ? event.key : event.keyCode
+    let key = event.key && event.key !== 'Unidentified' ? event.key : event.keyCode
+    // webOS liefert die Zurueck-Taste je nach Geraet als key 'GoBack'/'Back' oder nur
+    // ueber den keyCode 461/10009 — immer als 'Back' behandeln.
+    const kcode = event.keyCode || event.which
+    if (kcode === 461 || kcode === 10009) key = 'Back'
 
     this.log('Keydown:', key)
 
@@ -217,6 +221,9 @@ class TVRemoteHandler {
         break
       case 'Escape':
       case 'Back':
+      case 'GoBack':
+      case 'BrowserBack':
+      case 'Backspace':
       case 'XF86Back':
       case 8:
       case 461:
@@ -694,7 +701,7 @@ class TVRemoteHandler {
   }
 
   _isBackKey(key) {
-    return key === 'Escape' || key === 'Back' || key === 'XF86Back' || key === 8 || key === 461 || key === 10009
+    return key === 'Escape' || key === 'Back' || key === 'GoBack' || key === 'BrowserBack' || key === 'Backspace' || key === 'XF86Back' || key === 8 || key === 461 || key === 10009
   }
 
   _returnFocusFromInput(input) {
@@ -1019,10 +1026,15 @@ export default ({ app }, inject) => {
 
   // Auto-focus the first interactive element on each route change so D-pad
   // navigation always has a known starting point on every page.
-  app.router.afterEach((to) => {
+  app.router.afterEach((to, from) => {
     tvRemote.rememberRoute(to)
     // Clear held-key state so timers/scroll from old page don't carry over
     tvRemote._clearHeldKeys()
+    // Wenn die Route wechselt (z. B. System-Zurueck / History-Back), darf der
+    // Vollbild-Player nicht ueber der neuen Seite stehen bleiben -> minimieren.
+    if (from && to && to.fullPath !== from.fullPath && app.store.state.playerIsFullscreen) {
+      window.$nuxt?.$eventBus?.$emit('minimize-player')
+    }
     // If navigation was triggered from a main nav item (the appbar), keep
     // focus on that item so movement stays relative — pressing a nav button
     // shouldn't fling the selection into the middle of the new page.

@@ -153,6 +153,7 @@
         </div>
 
         <div v-if="description" class="w-full py-2">
+          <p class="text-fg-muted uppercase text-xs mb-1">{{ $strings.LabelDescription }}</p>
           <div ref="description" class="default-style less-spacing text-sm text-justify whitespace-pre-line font-light" :class="{ 'line-clamp-4': !showFullDescription }" style="hyphens: auto" v-html="description" />
 
           <div v-if="descriptionClamped" class="text-fg text-sm py-2" data-focusable @click="showFullDescription = !showFullDescription">
