@@ -336,9 +336,10 @@ class TVRemoteHandler {
 
     // Focus trap: while a modal/drawer is open only navigate among its elements.
     // While the fullscreen player is open, keep navigation inside the overlay.
-    // For the mini player, trap only after focus has intentionally entered it.
+    // Die Mini-Player-Leiste ist KEIN Fokus-Kaefig: von dort muss man mit den
+    // Pfeiltasten wieder in die Liste/Seite kommen koennen.
     let root = modalRoot || (drawerOpen ? document.getElementById('side-drawer-panel') : null)
-    if (!root && playerRoot && (playerRoot.classList.contains('fullscreen') || (current && playerRoot.contains(current)))) {
+    if (!root && playerRoot && playerRoot.classList.contains('fullscreen')) {
       root = playerRoot
     }
 
