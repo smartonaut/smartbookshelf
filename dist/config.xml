@@ -18,7 +18,7 @@
     <tizen:privilege name="http://tizen.org/privilege/internet"/>
     <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
 
-    <name>Bigbookshelf</name>
+    <name>SmartBookShelf</name>
     <description>Audiobookshelf client for Smart TVs</description>
 
     <icon src="assets/icon.png"/>

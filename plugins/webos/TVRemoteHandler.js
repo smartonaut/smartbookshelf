@@ -7,6 +7,7 @@ class TVRemoteHandler {
     this.DEBUG = false
     // Key-hold tracking (event.repeat not reliable on webOS 3 / Chromium 38)
     this._heldKeys = new Set()
+    this._heldSince = {}
     this._upHoldTimer = null
     this._initialFocusTimer = null
     this._tizenKeysRegistered = false
@@ -33,7 +34,22 @@ class TVRemoteHandler {
     // even call preventDefault() on mousedown to suppress native focus-follows-click.
     // Without this, D-pad navigation loses its anchor after any pointer interaction.
     document.addEventListener('click', this._clickHandler, true)
+    // Ein verpasstes keyup (z. B. wenn ein Dialog mitten im Tastendruck aufgeht) darf
+    // die Navigation nicht dauerhaft blockieren -> beim Fokusverlust Tastenstatus leeren.
+    window.addEventListener('blur', () => this._clearHeldKeys())
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this._clearHeldKeys()
+    })
     this.log('Initialized')
+  }
+
+  _clearHeldKeys() {
+    this._heldKeys.clear()
+    this._heldSince = {}
+    if (this._upHoldTimer) {
+      clearTimeout(this._upHoldTimer)
+      this._upHoldTimer = null
+    }
   }
 
   registerTizenRemoteKeys() {
@@ -122,7 +138,17 @@ class TVRemoteHandler {
       return
     }
 
-    const isHeld = this._heldKeys.has(key)
+    const isRepeat = event.repeat === true
+    let isHeld = isRepeat || this._heldKeys.has(key)
+    if (isHeld && !isRepeat) {
+      const since = this._heldSince[key] || 0
+      // Aelter als 1.5 s ohne keyup: der keyup ist verloren gegangen -> neuer Druck
+      if (!since || Date.now() - since > 1500) {
+        this._heldKeys.delete(key)
+        delete this._heldSince[key]
+        isHeld = false
+      }
+    }
 
     switch (key) {
       case 'ArrowUp':
@@ -131,6 +157,7 @@ class TVRemoteHandler {
         event.preventDefault()
         if (!isHeld) {
           this._heldKeys.add(key)
+          this._heldSince[key] = Date.now()
           // 3-second hold on Up → jump to the appbar toolbar
           this._upHoldTimer = setTimeout(() => {
             this._upHoldTimer = null
@@ -148,6 +175,7 @@ class TVRemoteHandler {
         event.preventDefault()
         if (!isHeld) {
           this._heldKeys.add(key)
+          this._heldSince[key] = Date.now()
           this.navigateFocus('down')
         } else {
           this._scrollInDirection('down')
@@ -261,6 +289,7 @@ class TVRemoteHandler {
   handleKeyup(event) {
     const key = event.key && event.key !== 'Unidentified' ? event.key : event.keyCode
     this._heldKeys.delete(key)
+    if (this._heldSince) delete this._heldSince[key]
     if (key === 'ArrowUp' || key === 'Up' || key === 38) {
       if (this._upHoldTimer) {
         clearTimeout(this._upHoldTimer)
@@ -978,11 +1007,7 @@ export default ({ app }, inject) => {
   app.router.afterEach((to) => {
     tvRemote.rememberRoute(to)
     // Clear held-key state so timers/scroll from old page don't carry over
-    tvRemote._heldKeys.clear()
-    if (tvRemote._upHoldTimer) {
-      clearTimeout(tvRemote._upHoldTimer)
-      tvRemote._upHoldTimer = null
-    }
+    tvRemote._clearHeldKeys()
     // If navigation was triggered from a main nav item (the appbar), keep
     // focus on that item so movement stays relative — pressing a nav button
     // shouldn't fling the selection into the middle of the new page.
@@ -996,6 +1021,8 @@ export default ({ app }, inject) => {
   app.store.watch(
     (state) => state.globals.isModalOpen,
     (isOpen) => {
+      // Modal oeffnet/schliesst waehrend eines Tastendrucks -> gehaltenen Zustand loesen
+      tvRemote._clearHeldKeys()
       if (isOpen) {
         tvRemote.rememberFocusForOverlay()
         tvRemote.scheduleInitialFocus({ delay: 80, attempts: 4 })

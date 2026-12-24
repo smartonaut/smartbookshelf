@@ -11,7 +11,7 @@
       </template>
       <div v-else class="bb-tv-brand-mark">
         <span class="bb-tv-brand-dot" aria-hidden="true" />
-        <span>Bigbookshelf</span>
+        <span>SmartBookShelf</span>
       </div>
     </div>
 
@@ -140,11 +140,11 @@ export default {
       if (routeName.startsWith('playlist-id')) return this.$strings.ButtonPlaylists || 'Playlist'
       if (routeName.startsWith('localMedia')) return 'Local Media'
       if (routeName.startsWith('media-id-history')) return 'Media History'
-      return 'Bigbookshelf'
+      return 'SmartBookShelf'
     },
     sectionLabel() {
       if (!this.user) return 'Offline library'
-      return this.currentLibraryName || 'Bigbookshelf'
+      return this.currentLibraryName || 'SmartBookShelf'
     }
   },
   methods: {

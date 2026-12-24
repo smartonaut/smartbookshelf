@@ -135,6 +135,21 @@
 
           <div v-if="publishedYear" class="text-fg-muted uppercase text-sm">{{ $strings.LabelPublishYear }}</div>
           <div v-if="publishedYear" class="text-sm">{{ publishedYear }}</div>
+
+          <div v-if="mediaMetadata.publishedDate" class="text-fg-muted uppercase text-sm">{{ $strings.LabelPublished }}</div>
+          <div v-if="mediaMetadata.publishedDate" class="text-sm">{{ mediaMetadata.publishedDate }}</div>
+
+          <div v-if="mediaMetadata.publisher" class="text-fg-muted uppercase text-sm">{{ $strings.LabelPublisher }}</div>
+          <div v-if="mediaMetadata.publisher" class="text-sm">{{ mediaMetadata.publisher }}</div>
+
+          <div v-if="languageLabel" class="text-fg-muted uppercase text-sm">{{ $strings.LabelLanguage }}</div>
+          <div v-if="languageLabel" class="text-sm">{{ languageLabel }}</div>
+
+          <div v-if="mediaMetadata.isbn" class="text-fg-muted uppercase text-sm">ISBN</div>
+          <div v-if="mediaMetadata.isbn" class="text-sm">{{ mediaMetadata.isbn }}</div>
+
+          <div v-if="mediaMetadata.asin" class="text-fg-muted uppercase text-sm">ASIN</div>
+          <div v-if="mediaMetadata.asin" class="text-sm">{{ mediaMetadata.asin }}</div>
         </div>
 
         <div v-if="description" class="w-full py-2">
@@ -143,6 +158,41 @@
           <div v-if="descriptionClamped" class="text-fg text-sm py-2" data-focusable @click="showFullDescription = !showFullDescription">
             {{ showFullDescription ? $strings.ButtonReadLess : $strings.ButtonReadMore }}
             <span class="material-symbols !align-middle text-base -mt-px">{{ showFullDescription ? 'arrow_drop_up' : 'arrow_drop_down' }}</span>
+          </div>
+        </div>
+
+        <!-- Datei-Informationen -->
+        <div v-if="audioFiles.length" id="file-info" class="w-full my-3 rounded-md bg-primary/60 p-4 text-sm">
+          <p class="text-fg-muted uppercase text-xs mb-2">{{ $strings.HeaderFileInfo }}</p>
+          <div class="grid grid-cols-2 gap-x-8 gap-y-1">
+            <div class="flex justify-between gap-4">
+              <span class="text-fg-muted">{{ $strings.LabelFiles }}</span>
+              <span>{{ audioFiles.length }}</span>
+            </div>
+            <div class="flex justify-between gap-4">
+              <span class="text-fg-muted">{{ $strings.LabelTotalSize }}</span>
+              <span>{{ $bytesPretty(totalSize) }}</span>
+            </div>
+            <div class="flex justify-between gap-4">
+              <span class="text-fg-muted">{{ $strings.LabelDuration }}</span>
+              <span>{{ $elapsedPretty(duration) }}</span>
+            </div>
+            <div class="flex justify-between gap-4">
+              <span class="text-fg-muted">{{ $strings.LabelFormat }}</span>
+              <span>{{ fileFormatLine }}</span>
+            </div>
+            <div class="flex justify-between gap-4">
+              <span class="text-fg-muted">{{ $strings.LabelAddedAt }}</span>
+              <span>{{ addedAtFormatted }}</span>
+            </div>
+            <div class="flex justify-between gap-4">
+              <span class="text-fg-muted">{{ $strings.LabelFileModified }}</span>
+              <span>{{ modifiedAtFormatted }}</span>
+            </div>
+          </div>
+          <div v-if="folderPath" class="mt-2 flex justify-between gap-4 border-t border-white/10 pt-2">
+            <span class="text-fg-muted shrink-0">{{ $strings.LabelPath }}</span>
+            <span class="truncate text-xs text-right">{{ folderPath }}</span>
           </div>
         </div>
 
@@ -340,6 +390,39 @@ export default {
     },
     publishedYear() {
       return this.mediaMetadata.publishedYear
+    },
+    audioFiles() {
+      return this.tracks
+    },
+    totalSize() {
+      return this.audioFiles.reduce((sum, t) => sum + ((t.metadata && t.metadata.size) || 0), 0)
+    },
+    fileFormatLine() {
+      const t = this.audioFiles[0]
+      if (!t) return ''
+      const parts = []
+      const ext = ((t.metadata && t.metadata.ext) || '').replace(/^\./, '').toUpperCase()
+      if (ext) parts.push(ext)
+      if (t.codec) parts.push(String(t.codec).toUpperCase())
+      if (t.bitRate) parts.push(`${Math.round(t.bitRate / 1000)} kbit/s`)
+      if (t.channelLayout) parts.push(t.channelLayout)
+      else if (t.channels) parts.push(`${t.channels} Kanaele`)
+      return parts.join(' · ')
+    },
+    folderPath() {
+      return this.libraryItem.relPath || this.libraryItem.path || ''
+    },
+    addedAtFormatted() {
+      return this.libraryItem.addedAt ? this.$formatDate(this.libraryItem.addedAt, 'dd.MM.yyyy HH:mm') : ''
+    },
+    modifiedAtFormatted() {
+      return this.libraryItem.mtimeMs ? this.$formatDate(this.libraryItem.mtimeMs, 'dd.MM.yyyy HH:mm') : ''
+    },
+    languageLabel() {
+      const code = (this.mediaMetadata.language || '').toLowerCase().trim()
+      if (!code) return ''
+      const names = { de: 'Deutsch', en: 'Englisch', fr: 'Franzoesisch', es: 'Spanisch', it: 'Italienisch', nl: 'Niederlaendisch', pl: 'Polnisch', ru: 'Russisch', und: 'unbekannt' }
+      return names[code] || code.toUpperCase()
     },
     podcastType() {
       return this.mediaMetadata.type

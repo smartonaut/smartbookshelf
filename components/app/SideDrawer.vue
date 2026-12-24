@@ -86,7 +86,7 @@ export default {
     },
     signOutMessage() {
       const serverName = this.serverConnectionConfig?.name || this.serverConnectionConfig?.address || 'your server'
-      return `You'll need to reconnect to ${serverName} to use Bigbookshelf again. Your local downloads will be kept.`
+      return `You'll need to reconnect to ${serverName} to use SmartBookShelf again. Your local downloads will be kept.`
     },
     navItems() {
       const items = []

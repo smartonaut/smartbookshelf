@@ -4,7 +4,7 @@
       <!-- Brand -->
       <div class="bb-connect-brand">
         <div class="bb-connect-logo" data-testid="connect-logo" aria-hidden="true" />
-        <h1 class="bb-connect-title">Bigbookshelf</h1>
+        <h1 class="bb-connect-title">SmartBookShelf</h1>
         <p class="bb-connect-subtitle">Self-hosted audiobook server for webOS TV</p>
       </div>
 
