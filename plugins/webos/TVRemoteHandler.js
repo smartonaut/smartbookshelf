@@ -940,8 +940,12 @@ class TVRemoteHandler {
         if (sidebar && sidebar.contains(el)) return false
         return true
       })
+      // Detailseite: erst zufrieden sein, wenn der Abspielen-Knopf im DOM ist
+      // (sonst landet der Fokus auf dem Cover, waehrend die Seite noch laedt).
+      const routeName = window.$nuxt?.$route?.name || ''
+      const initialTargetReady = !routeName.startsWith('item-id') || this.getFocusableElements().some((el) => el.hasAttribute('data-tv-initial-focus'))
 
-      if (hasFocus && contentReady) return
+      if (hasFocus && contentReady && initialTargetReady) return
 
       attempt += 1
       if (attempt < attempts) {
@@ -1001,6 +1005,9 @@ class TVRemoteHandler {
     if (!pool.length) return null
     const preferred = pool.find((el) => el.hasAttribute('data-tv-initial-focus'))
     if (preferred) return this.setFocus(preferred)
+    const routeName = window.$nuxt?.$route?.name || ''
+    // Detailseite: kein Fokus aufs Cover springen, waehrend der Abspielen-Knopf noch fehlt
+    if (routeName.startsWith('item-id')) return null
     const topmost = pool.reduce((best, el) => {
       return el.getBoundingClientRect().top < best.getBoundingClientRect().top ? el : best
     })
@@ -1039,7 +1046,8 @@ export default ({ app }, inject) => {
     // If navigation was triggered from a main nav item (the appbar), keep
     // focus on that item so movement stays relative — pressing a nav button
     // shouldn't fling the selection into the middle of the new page.
-    tvRemote.scheduleInitialFocus({ delay: 150, attempts: 8, preserveAppbar: true, preferContent: true })
+    const itemDetail = (to.name || '').startsWith('item-id')
+    tvRemote.scheduleInitialFocus({ delay: 150, attempts: itemDetail ? 20 : 8, interval: 150, preserveAppbar: true, preferContent: true })
   })
   // Also set initial focus on first app load
   tvRemote.scheduleInitialFocus({ delay: 300, attempts: 8, preferContent: true })
