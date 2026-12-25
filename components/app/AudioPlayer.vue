@@ -254,6 +254,16 @@ export default {
       this.$store.commit('setPlayerFullscreen', !!val)
       document.querySelector('body').style.backgroundColor = this.showFullscreen ? this.coverRgb : ''
       this.syncScreensaverTimer()
+      // Die Track-Breite unterscheidet sich zwischen Vollbild (1560px) und Mini-Leiste
+      // (1271px). Ohne Neumessung bleibt der Fortschrittsbalken in der alten Breite
+      // stehen und laeuft in der Mini-Leiste durch die Bedienknoepfe.
+      this.$nextTick(() => {
+        if (!this.$refs.track) return
+        this.trackWidth = this.$refs.track.clientWidth
+        this.readyTrackWidth = Math.min(this.readyTrackWidth, this.trackWidth)
+        this.updateReadyTrack()
+        this.updateTrack()
+      })
     },
     playbackSession() {
       this.screensaverCoverFailed = false

@@ -1066,3 +1066,11 @@ html[data-platform='webos'] *::after {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
+
+/* Fortschrittsbalken nie ueber die Track-Breite hinauszeichnen (Mini-Leiste:
+   die Breite in px wird beim Moduswechsel neu gemessen, das hier ist der Schutz). */
+html[data-platform='webos'] #streamContainer #playerTrack .bg-track-cursor,
+html[data-platform='webos'] #streamContainer #playerTrack .bg-track,
+html[data-platform='webos'] #streamContainer #playerTrack .bg-track-buffered {
+  max-width: 100%;
+}
