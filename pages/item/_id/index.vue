@@ -56,6 +56,10 @@
               <span class="material-symbols text-2xl fill">{{ playerIsPlaying ? 'pause' : 'play_arrow' }}</span>
               <span class="px-1 text-sm">{{ playerIsPlaying ? $strings.ButtonPause : isPodcast ? $strings.ButtonNextEpisode : hasLocal ? $strings.ButtonPlay : $strings.ButtonStream }}</span>
             </ui-btn>
+            <ui-btn v-if="primarySeries" color="primary" class="flex items-center justify-center mx-1" :padding-x="2" data-testid="item-series-button" @click="goToSeries">
+              <span class="material-symbols text-2xl">collections_bookmark</span>
+              <span class="px-1 text-sm">{{ seriesButtonLabel }}</span>
+            </ui-btn>
             <ui-btn v-if="showRead" color="info" class="flex items-center justify-center mx-1" :class="showPlay ? '' : 'flex-grow'" :padding-x="2" @click="readBook">
               <span class="material-symbols text-2xl">auto_stories</span>
               <span v-if="!showPlay" class="px-2 text-base">{{ $strings.ButtonRead }} {{ ebookFormat }}</span>
@@ -274,7 +278,8 @@ export default {
       showFullDescription: false,
       episodeStartingPlayback: null,
       startingDownload: false,
-      itemLoadState: null
+      itemLoadState: null,
+      seriesCount: null
     }
   },
   mixins: [cellularPermissionHelpers],
@@ -445,6 +450,14 @@ export default {
     },
     series() {
       return this.mediaMetadata.series || []
+    },
+    primarySeries() {
+      if (this.isPodcast) return null
+      return this.series?.[0] || null
+    },
+    seriesButtonLabel() {
+      const label = this.$strings.ButtonAllEpisodes || 'Alle Folgen'
+      return this.seriesCount ? `${label} (${this.seriesCount})` : label
     },
     seriesList() {
       if (this.isPodcast) return null
@@ -838,7 +851,23 @@ export default {
       await this.$store.dispatch('libraries/fetch', this.libraryItem.libraryId)
       this.$localStore.setLastLibraryId(this.libraryItem.libraryId)
     },
+    goToSeries() {
+      if (!this.primarySeries) return
+      this.$router.push(`/bookshelf/series/${this.primarySeries.id}`)
+    },
+    async loadSeriesCount() {
+      const se = this.primarySeries
+      const libraryId = this.libraryItem?.libraryId
+      if (!se || !libraryId) return
+      const q = new URLSearchParams()
+      q.set('filter', `series.${this.$encode(se.id)}`)
+      q.set('limit', '1')
+      q.set('minified', '1')
+      const payload = await this.$nativeHttp.get(`/api/libraries/${libraryId}/items?${q.toString()}`).catch(() => null)
+      if (payload && typeof payload.total === 'number') this.seriesCount = payload.total
+    },
     init() {
+      this.loadSeriesCount()
       // If library of this item is different from current library then switch libraries
       if (this.$store.state.libraries.currentLibraryId !== this.libraryItem.libraryId) {
         this.setLibrary()
