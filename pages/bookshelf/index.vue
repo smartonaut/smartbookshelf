@@ -389,6 +389,6 @@ export default {
 }
 
 .bb-tv-home-shelves {
-  padding-top: 0;
+  padding-top: 28px;
 }
 </style>
