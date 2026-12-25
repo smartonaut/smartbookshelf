@@ -1,10 +1,10 @@
 <template>
   <div class="bb-tv-toolbar-shell">
     <div id="bookshelf-toolbar" class="bb-tv-toolbar">
-      <button type="button" class="bb-tv-toolbar-chip" @click="showSortFilterMenu = true">
+      <button type="button" class="bb-tv-toolbar-chip" :disabled="seriesBookPage" @click="!seriesBookPage && (showSortFilterMenu = true)">
         <span class="material-symbols">swap_vert</span>
         <span>{{ $strings.ToolbarSort }}: {{ sortLabel }}</span>
-        <span class="material-symbols">expand_more</span>
+        <span v-if="!seriesBookPage" class="material-symbols">expand_more</span>
       </button>
 
       <button type="button" class="bb-tv-toolbar-chip" @click="showSortFilterMenu = true">
@@ -109,6 +109,7 @@ export default {
       return ''
     },
     sortLabel() {
+      if (this.seriesBookPage) return this.$strings.LabelSequenceAscending || 'Reihenfolge aufsteigend'
       if (!this.settings.mobileOrderBy) return this.$strings.LabelRecentlyAdded
       if (this.settings.mobileOrderBy === 'addedAt') return this.$strings.LabelRecentlyAdded
       if (this.settings.mobileOrderBy === 'media.metadata.title') return `${this.$strings.LabelTitle} ${this.settings.mobileOrderDesc ? '(Z-A)' : '(A-Z)'}`

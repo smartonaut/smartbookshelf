@@ -58,6 +58,10 @@ export default {
     buildSearchParams() {
       let searchParams = new URLSearchParams()
       searchParams.set('filter', `series.${this.$encode(this.seriesId)}`)
+      // Reihenfolge der Serie: nach Folge/Sequenz aufsteigend (Folge 1, 2, ... 10),
+      // nicht alphabetisch (dann waere Folge 10 vor Folge 2).
+      searchParams.set('sort', 'sequence')
+      searchParams.set('desc', '0')
       return searchParams.toString()
     },
     async fetchSeriesEntities(page) {

@@ -399,6 +399,8 @@ export default {
       let searchParams = new URLSearchParams()
       if (this.page === 'series-books') {
         searchParams.set('filter', `series.${this.$encode(this.seriesId)}`)
+        searchParams.set('sort', 'sequence')
+        searchParams.set('desc', '0')
         if (this.collapseBookSeries) {
           searchParams.set('collapseseries', 1)
         }
