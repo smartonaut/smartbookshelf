@@ -1055,3 +1055,14 @@ html[data-platform='tizen'] #bookshelf {
   height: 100%;
   min-height: 100%;
 }
+
+/* webOS: backdrop-filter (blur) laesst das Bild auf dem TV flackern, sobald ein
+   Overlay (Sortier-Dialog, Modal) ueber der Cover-Ansicht liegt. Der Compositor
+   wechselt dann zwischen Overlay- und Seitenflaeche. Blur auf webOS abschalten;
+   die dunkle rgba-Flaeche bleibt fuer die Lesbarkeit. */
+html[data-platform='webos'] *,
+html[data-platform='webos'] *::before,
+html[data-platform='webos'] *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}

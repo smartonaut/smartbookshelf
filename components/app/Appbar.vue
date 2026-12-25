@@ -37,6 +37,17 @@
       </button>
     </div>
 
+    <nav v-if="showSectionNav" class="bb-tv-section-nav" aria-label="Bereiche">
+      <nuxt-link
+        class="bb-tv-section-tab"
+        :class="{ 'bb-tv-section-tab-active': isRouteActive('/bookshelf/collections') }"
+        to="/bookshelf/collections"
+      >
+        <span class="material-symbols">collections_bookmark</span>
+        <span>{{ $strings.ButtonCollections || 'Sammlungen' }}</span>
+      </nuxt-link>
+    </nav>
+
     <div class="bb-tv-topbar-actions">
       <nuxt-link v-if="user" class="bb-tv-icon-btn" :class="{ 'bb-tv-icon-btn-active': isRouteActive('/search') }" to="/search" aria-label="Search">
         <span class="material-symbols">search</span>
@@ -115,6 +126,9 @@ export default {
       return ['bookshelf', 'bookshelf-library', 'bookshelf-latest', 'bookshelf-series', 'bookshelf-collections', 'bookshelf-authors', 'bookshelf-playlists', 'downloads', 'localMedia-folders'].includes(routeName)
     },
     showLibrarySwitcher() {
+      return !!this.user && this.isTopLevelLibrarySurface
+    },
+    showSectionNav() {
       return !!this.user && this.isTopLevelLibrarySurface
     },
     pageTitle() {
@@ -317,6 +331,46 @@ export default {
   height: 32px;
   margin: 0 24px;
   background: rgba(255, 255, 255, 0.18);
+}
+
+.bb-tv-section-nav {
+  position: absolute;
+  left: calc(50% + 170px);
+  top: 11px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+}
+
+.bb-tv-section-tab {
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 20px;
+  border-radius: 20px;
+  border: 2px solid transparent;
+  background: #2f3030;
+  color: #a0a6ac;
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+  white-space: nowrap;
+}
+
+.bb-tv-section-tab .material-symbols {
+  margin-right: 8px;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.bb-tv-section-tab-active,
+.bb-tv-section-tab:focus,
+.bb-tv-section-tab.webos-focused {
+  border-color: #1ad691;
+  color: #1ad691;
 }
 
 .bb-tv-topbar-actions {
