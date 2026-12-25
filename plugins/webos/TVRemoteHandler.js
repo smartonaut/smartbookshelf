@@ -387,9 +387,17 @@ class TVRemoteHandler {
       const scrollable = this._findScrollableParent(current) || document.scrollingElement || document.documentElement
       return scrollable && scrollable.scrollTop > 0
     }
-    const filterPool = (pool) => pool.filter((el) => el !== current && !blockAppbar(el))
+    // Der Mini-Player liegt als Leiste ueber dem unteren Bildrand. Ohne Sonderfall
+    // gewinnt er bei Pfeil runter gegen die naechste (noch nicht sichtbare) Reihe,
+    // weil der Abstand 0 ist -> Fokus springt aus der Cover-Reihe in die Player-Leiste.
+    // Deshalb: erst Inhalt (auch ausserhalb des Viewports), Player-Leiste nur als Fallback
+    // und wenn der Fokus schon im Player steht.
+    const playerEl = this._getActivePlayerRoot()
+    const currentInPlayer = !!(playerEl && current && playerEl.contains(current))
+    const basePool = (pool) => pool.filter((el) => el !== current && !blockAppbar(el))
+    const contentPool = (pool) => basePool(pool).filter((el) => currentInPlayer || !playerEl || !playerEl.contains(el))
 
-    let best = this._pickInDirection(current, direction, filterPool(onScreen))
+    let best = this._pickInDirection(current, direction, contentPool(onScreen))
     if (!best) {
       // Nothing on-screen in this direction — consider items just outside the
       // viewport so focus MOVES to the next item (which setFocus then pulls fully
@@ -397,7 +405,11 @@ class TVRemoteHandler {
       // this to the SAME lane (aligned row/column) so we continue along a list or
       // shelf but never wrap to an unrelated row when a row simply ends.
       const offScreen = this.getFocusableElements(root, true)
-      best = this._pickInDirection(current, direction, filterPool(offScreen))
+      best = this._pickInDirection(current, direction, contentPool(offScreen))
+    }
+    if (!best && playerEl && !currentInPlayer) {
+      // Nichts mehr im Inhalt -> jetzt darf die Player-Leiste dran sein.
+      best = this._pickInDirection(current, direction, basePool(onScreen)) || this._pickInDirection(current, direction, basePool(this.getFocusableElements(root, true)))
     }
 
     if (best) this.setFocus(best)

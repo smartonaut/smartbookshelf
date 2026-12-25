@@ -15,29 +15,21 @@
       </div>
     </div>
 
-    <div v-if="showLibrarySwitcher" class="bb-tv-library-switcher" aria-label="Library media type">
-      <button
-        type="button"
-        class="bb-tv-library-chip"
-        :class="{ 'bb-tv-library-chip-active': !isPodcastLibrary }"
-        @click="clickLibraryChip('book')"
-      >
-        <span class="material-symbols fill">menu_book</span>
-        <span>Audiobooks</span>
-      </button>
+    <div v-if="showLibrarySwitcher" class="bb-tv-library-switcher" aria-label="Bibliothek">
+      <template v-for="(lib, i) in libraryChips">
+        <div v-if="i > 0" :key="'div-' + lib.id" class="bb-tv-library-divider" />
+        <button
+          :key="lib.id"
+          type="button"
+          class="bb-tv-library-chip"
+          :class="{ 'bb-tv-library-chip-active': lib.id === currentLibraryId }"
+          @click="clickLibraryChip(lib.id)"
+        >
+          <span class="material-symbols fill">{{ lib.icon }}</span>
+          <span>{{ lib.label }}</span>
+        </button>
+      </template>
       <div class="bb-tv-library-divider" />
-      <button
-        type="button"
-        class="bb-tv-library-chip"
-        :class="{ 'bb-tv-library-chip-active': isPodcastLibrary }"
-        @click="clickLibraryChip('podcast')"
-      >
-        <span class="material-symbols fill">podcasts</span>
-        <span>Podcasts</span>
-      </button>
-    </div>
-
-    <nav v-if="showSectionNav" class="bb-tv-section-nav" aria-label="Bereiche">
       <nuxt-link
         class="bb-tv-section-tab"
         :class="{ 'bb-tv-section-tab-active': isRouteActive('/bookshelf/collections') }"
@@ -46,7 +38,7 @@
         <span class="material-symbols">collections_bookmark</span>
         <span>{{ $strings.ButtonCollections || 'Sammlungen' }}</span>
       </nuxt-link>
-    </nav>
+    </div>
 
     <div class="bb-tv-topbar-actions">
       <nuxt-link v-if="user" class="bb-tv-icon-btn" :class="{ 'bb-tv-icon-btn-active': isRouteActive('/search') }" to="/search" aria-label="Search">
@@ -128,8 +120,19 @@ export default {
     showLibrarySwitcher() {
       return !!this.user && this.isTopLevelLibrarySurface
     },
-    showSectionNav() {
-      return !!this.user && this.isTopLevelLibrarySurface
+    currentLibraryId() {
+      return this.$store.state.libraries.currentLibraryId
+    },
+    libraryChips() {
+      const libs = this.$store.state.libraries.libraries || []
+      return libs.map((lib) => {
+        const isMusic = /musik|music/i.test(lib.name || '')
+        return {
+          id: lib.id,
+          icon: lib.mediaType === 'podcast' ? 'podcasts' : isMusic ? 'library_music' : 'menu_book',
+          label: lib.name || (lib.mediaType === 'podcast' ? 'Podcasts' : 'Hörbücher')
+        }
+      })
     },
     pageTitle() {
       const routeName = this.$route.name || ''
@@ -183,7 +186,12 @@ export default {
         })
       }
     },
-    async clickLibraryChip(mediaType) {
+    async clickLibraryChip(libraryId) {
+      if (libraryId === this.currentLibraryId) return
+      await this.$hapticsImpact()
+      await this.$store.dispatch('libraries/selectLibrary', libraryId)
+    },
+    async clickLibraryChipOld(mediaType) {
       const matches = this.$store.getters['libraries/getLibrariesByMediaType'](mediaType)
       if (!matches.length) {
         this.$toast.error(mediaType === 'podcast' ? 'No podcast library found' : 'No audiobook library found')
@@ -290,12 +298,14 @@ export default {
   height: 42px;
   display: flex;
   align-items: center;
+  white-space: nowrap;
 }
 
 .bb-tv-library-chip {
-  width: 124px;
+  min-width: 124px;
+  padding: 0 18px;
   height: 42px;
-  flex: 0 0 124px;
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -318,9 +328,7 @@ export default {
 }
 
 .bb-tv-library-chip-active {
-  width: 148px;
-  height: 38px;
-  flex-basis: 148px;
+  height: 42px;
   background: #2f3030;
   border-color: #1ad691;
   color: #1ad691;
@@ -331,15 +339,6 @@ export default {
   height: 32px;
   margin: 0 24px;
   background: rgba(255, 255, 255, 0.18);
-}
-
-.bb-tv-section-nav {
-  position: absolute;
-  left: calc(50% + 170px);
-  top: 11px;
-  height: 42px;
-  display: flex;
-  align-items: center;
 }
 
 .bb-tv-section-tab {
